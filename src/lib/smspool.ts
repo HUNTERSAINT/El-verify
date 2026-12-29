@@ -62,17 +62,18 @@ export async function getUsdToNgnRate() {
   return { rate, source: "Open Exchange Rates" };
 }
 
-export function getMarkupPercent() {
-  const markup = Number(process.env.NUMBER_MARKUP_PERCENT ?? "20");
-  return Number.isFinite(markup) && markup >= 0 && markup <= 300 ? markup : 20;
+export function getMarkupNgn() {
+  const markup = Number(process.env.NUMBER_MARKUP_NGN ?? "2000");
+  return Number.isFinite(markup) && markup >= 0 && markup <= 1000000 ? markup : 2000;
 }
 
 export async function quoteNgn(priceUsd: number) {
   if (!Number.isFinite(priceUsd) || priceUsd <= 0) throw new Error("Supplier price is invalid.");
   const fx = await getUsdToNgnRate();
-  const markupPercent = getMarkupPercent();
-  const amount = Math.ceil(priceUsd * fx.rate * (1 + markupPercent / 100) * 100) / 100;
-  return { amountNgn: amount, fxRate: fx.rate, fxSource: fx.source, markupPercent };
+  const markupNgn = getMarkupNgn();
+  const supplierCostNgn = Math.ceil(priceUsd * fx.rate * 100) / 100;
+  const amount = Math.ceil((supplierCostNgn + markupNgn) * 100) / 100;
+  return { amountNgn: amount, supplierCostNgn, fxRate: fx.rate, fxSource: fx.source, markupNgn };
 }
 
 export async function getSmsPoolAvailability(countryId: number, serviceId: number) {
