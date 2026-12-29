@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import RefundActivation from "./refund-activation";
+import RefundRental from "./refund-rental";
 
 export default async function AdminOrdersPage() {
   await requirePlatformAdmin();
