@@ -23,9 +23,9 @@ export async function POST(request: Request) {
   if (body.acceptedTerms !== true) return error("Please confirm that you will use the rental only for allowed purposes.");
   const countryId = Number(body.countryId);
   const days = Number(body.days);
-  const serviceId = body.serviceId ? Number(body.serviceId) : undefined;
+  const serviceId = Number(body.serviceId);
   const idem = typeof body.idempotencyKey === "string" ? body.idempotencyKey : "";
-  if (!Number.isSafeInteger(countryId) || countryId <= 0 || !Number.isSafeInteger(days) || days <= 0 || (serviceId !== undefined && (!Number.isSafeInteger(serviceId) || serviceId <= 0)) || idem.length < 8 || idem.length > 100) return error("Choose a valid destination, duration and service.");
+  if (!Number.isSafeInteger(countryId) || countryId <= 0 || !Number.isSafeInteger(days) || days <= 0 || (!Number.isSafeInteger(serviceId) || serviceId <= 0) || idem.length < 8 || idem.length > 100) return error("Choose a valid destination, duration and service.");
 
   const idempotencyKey = `rental:${user.id}:${idem}`;
   const existing = await prisma.walletTransaction.findUnique({ where: { idempotencyKey } });
@@ -78,14 +78,14 @@ export async function POST(request: Request) {
       const debit = await tx.wallet.updateMany({ where: { id: wallet.id, balance: { gte: reserve.toFixed(2) } }, data: { balance: { decrement: reserve.toFixed(2) } } });
       if (debit.count !== 1) return false;
       await tx.rental.create({ data: { id: rentalId, userId: user.id, providerId: provider.id, countryId: localCountry.id, serviceId: localService.id, status: "PENDING", price: reserve.toFixed(2), currency: "NGN" } });
-      await tx.walletTransaction.create({ data: { id: walletTxId, userId: user.id, walletId: wallet.id, type: "RENTAL", status: "PENDING", amount: reserve.toFixed(2), currency: "NGN", reference, idempotencyKey, description: `Number rental · ${catalog.country.name} · ${days} days`, metadata: { rentalId, supplier: "SMSPool", supplierPriceUsd: term.priceUsd, fxRate: term.fxRate, markupPercent: term.markupPercent, days, serviceId: serviceId || null } } });
+      await tx.walletTransaction.create({ data: { id: walletTxId, userId: user.id, walletId: wallet.id, type: "RENTAL", status: "PENDING", amount: reserve.toFixed(2), currency: "NGN", reference, idempotencyKey, description: `Number rental · ${catalog.country.name} · ${days} days`, metadata: { rentalId, supplier: "SMSPool", supplierPriceUsd: term.priceUsd, fxRate: term.fxRate, markupPercent: term.markupPercent, days, serviceId } } });
       return true;
     });
     if (!reserved) return error("Your NGN wallet balance is too low for this rental.", 402);
 
     let supplierOrder;
     try {
-      supplierOrder = await getSmsPoolRentalOrder({ id: countryId, days, serviceId });
+      supplierOrder = await getSmsPoolRentalOrder({ id: countryId, days, serviceId, maxPriceUsd: term.priceUsd });
     } catch (cause) {
       console.error("SMSPool rental response uncertain", cause);
       return NextResponse.json({ pending: true, rentalId, message: "The supplier is taking longer than expected. Your funds are reserved while we confirm the rental. Do not submit another order." }, { status: 202 });
