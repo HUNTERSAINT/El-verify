@@ -120,11 +120,18 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
   ]);
   const country = (countryResult.data || []).find((item) => item.ID === id);
   if (!country || /russia|belarus|north korea|iran|syria|cuba/i.test(country.name)) throw new Error("This rental destination is not available.");
-  const terms = await Promise.all(Object.entries(pricing.pricing || {}).map(async ([days, price]) => ({
-    days: Number(days),
-    priceUsd: Number(price),
-    ...(await quoteNgn(Number(price))),
-  })));
+  const terms = await Promise.all(Object.entries(pricing.pricing || {}).map(async ([days, price]) => {
+    const quote = await quoteNgn(Number(price));
+    return {
+      days: Number(days),
+      priceUsd: Number(price),
+      amountNgn: quote.supplierCostNgn,
+      supplierCostNgn: quote.supplierCostNgn,
+      fxRate: quote.fxRate,
+      fxSource: quote.fxSource,
+      markupNgn: 0,
+    };
+  }));
   const stock = await Promise.all(terms.map(async (term) => {
     const result = await postPrivate<{ success?: number; count?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
     return { ...term, stock: Math.max(0, Number(result.count || 0)) };
