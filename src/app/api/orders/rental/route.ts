@@ -39,12 +39,9 @@ export async function POST(request: Request) {
     const catalog = await getSmsPoolRentalPricing(countryId, serviceId);
     const term = catalog.terms.find((item) => item.days === days);
     if (!term || term.stock < 1) return error("No rental numbers are currently available for that duration.", 409);
-    let selectedService: { ID: number; name: string } | undefined;
-    if (serviceId) {
-      const services = await getSmsPoolCatalog();
-      selectedService = services.services.find((item) => item.ID === serviceId);
-      if (!selectedService || !isAllowedSmsPoolService(selectedService)) return error("That service is not approved for number rentals.");
-    }
+    const services = await getSmsPoolCatalog();
+    const selectedService = services.services.find((item) => item.ID === serviceId);
+    if (!selectedService || !isAllowedSmsPoolService(selectedService)) return error("That service is not approved for number rentals.");
 
     const provider = await prisma.provider.upsert({
       where: { code: "SMSPOOL" },
@@ -56,17 +53,11 @@ export async function POST(request: Request) {
       create: { name: catalog.country.name, iso2: `RENTAL_${countryId}`, isEnabled: true, providerId: provider.id },
       update: { name: catalog.country.name, isEnabled: true, providerId: provider.id },
     });
-    const localService = selectedService
-      ? await prisma.service.upsert({
-          where: { code: `SMSPOOL_${selectedService.ID}` },
-          create: { name: selectedService.name, code: `SMSPOOL_${selectedService.ID}`, isEnabled: true, providerId: provider.id, category: "SMS rental" },
-          update: { name: selectedService.name, isEnabled: true, providerId: provider.id },
-        })
-      : await prisma.service.upsert({
-          where: { code: "SMSPOOL_RENTAL_GENERAL" },
-          create: { name: "General incoming SMS", code: "SMSPOOL_RENTAL_GENERAL", isEnabled: true, providerId: provider.id, category: "SMS rental" },
-          update: { isEnabled: true, providerId: provider.id },
-        });
+    const localService = await prisma.service.upsert({
+      where: { code: `SMSPOOL_${selectedService.ID}` },
+      create: { name: selectedService.name, code: `SMSPOOL_${selectedService.ID}`, isEnabled: true, providerId: provider.id, category: "SMS rental" },
+      update: { name: selectedService.name, isEnabled: true, providerId: provider.id },
+    });
 
     const reserve = term.amountNgn;
     const wallet = await prisma.wallet.findUnique({ where: { userId_currency: { userId: user.id, currency: "NGN" } } });
