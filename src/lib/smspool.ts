@@ -6,7 +6,7 @@ export type SmsPoolPrice = { service: number; service_name: string; country: num
 export type SmsPoolRentalCountry = { ID: number; name: string; tag?: string; region?: string; pricing?: Record<string, number>; pool?: number; single_service?: string | null };
 
 const BLOCKED_COUNTRIES = new Set(["RU", "BY", "KP", "IR", "SY", "CU", "KP"]);
-const BLOCKED_SERVICE = ;
+const BLOCKED_SERVICE: RegExp | null = null;
 
 async function readJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
