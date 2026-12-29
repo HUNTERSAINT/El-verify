@@ -1,97 +1,87 @@
-import Link from "next/link";
-import { ArrowUpRight, ArrowRight, Globe2, ShieldCheck, MessageSquareText, Clock3, Search, ChevronRight, RadioTower, Wallet, Activity, LockKeyhole } from "lucide-react";
+"use client";
 
-const regions = [
-  { flag: "🇺🇸", name: "United States", dial: "+1", tag: "North America" },
-  { flag: "🇬🇧", name: "United Kingdom", dial: "+44", tag: "Europe" },
-  { flag: "🇨🇦", name: "Canada", dial: "+1", tag: "North America" },
-  { flag: "🇳🇬", name: "Nigeria", dial: "+234", tag: "Africa" },
-  { flag: "🇩🇪", name: "Germany", dial: "+49", tag: "Europe" },
-  { flag: "🇦🇪", name: "United Arab Emirates", dial: "+971", tag: "Middle East" },
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clock3, Globe2, LockKeyhole, Menu, MessageSquare, Search, ShieldCheck, WalletCards } from "lucide-react";
+
+const destinations = [
+  { flag: "🇺🇸", name: "United States", dial: "+1", region: "Americas", code: "US" },
+  { flag: "🇬🇧", name: "United Kingdom", dial: "+44", region: "Europe", code: "GB" },
+  { flag: "🇨🇦", name: "Canada", dial: "+1", region: "Americas", code: "CA" },
+  { flag: "🇳🇬", name: "Nigeria", dial: "+234", region: "Africa", code: "NG" },
+  { flag: "🇩🇪", name: "Germany", dial: "+49", region: "Europe", code: "DE" },
+  { flag: "🇦🇪", name: "United Arab Emirates", dial: "+971", region: "Middle East", code: "AE" },
 ];
 
 function Brand() {
-  return <Link href="/" className="brand" aria-label="El-verify home">
-    <span className="brand-mark"><span /></span>
-    <span className="brand-type"><strong>el-verify<span>.</span></strong><small>GLOBAL NUMBER MARKETPLACE</small></span>
-  </Link>;
+  return <Link href="/" className="brand" aria-label="El-verify home"><span className="brand-symbol">e<span>.</span></span><span className="brand-word">el-verify<small>BY MAZI SAINT CONCEPTS</small></span></Link>;
 }
 
 export default function Home() {
+  const [country, setCountry] = useState("");
+  const [kind, setKind] = useState("activation");
+  const [service, setService] = useState("");
+  const [searched, setSearched] = useState(false);
+
+  const runSearch = () => setSearched(true);
+
   return (
-    <main>
-      <div className="topline"><span>BUILT FOR A CONNECTED WORLD</span><span className="topline-right"><i /> PLATFORM IN DEVELOPMENT</span></div>
-      <header className="site-header">
-        <div className="header-inner">
-          <Brand />
-          <nav className="main-nav"><a href="#marketplace">Marketplace</a><a href="#coverage">Coverage</a><a href="#how-it-works">How it works</a><a href="#standards">Our standards</a></nav>
-          <div className="header-actions"><Link href="/login" className="login-link">Log in</Link><Link href="/register" className="header-cta">Create account <ArrowUpRight size={15}/></Link></div>
+    <main className="site-shell">
+      <div className="utility-bar"><span><i className="live-dot" /> A GLOBAL NUMBER MARKETPLACE</span><span>BUILT FOR CLEAR, RESPONSIBLE ACCESS <b>↗</b></span></div>
+      <header className="header">
+        <div className="header-inner"><Brand />
+          <nav className="nav"><a href="#marketplace">Find a number</a><a href="#how-it-works">How it works</a><a href="#coverage">Coverage</a><a href="#trust">Trust & safety</a></nav>
+          <div className="header-right"><Link href="/login" className="sign-in">Sign in</Link><Link href="/register" className="create-account">Create account <ArrowUpRight size={15}/></Link></div>
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-line" /> GLOBAL NUMBER ACCESS <span className="eyebrow-index">01 / 04</span></div>
-            <h1>One world.<br/><em>More ways</em><br/>to connect.</h1>
-            <p className="hero-intro">A considered marketplace for virtual numbers. Find the right country, choose how long you need it, and manage every order from one place.</p>
-            <div className="hero-actions"><Link href="/register" className="button-primary">Get started <ArrowRight size={17}/></Link><a href="#marketplace" className="text-link">Explore the marketplace <span>↘</span></a></div>
-            <div className="hero-footnote"><span className="footnote-symbol">✳</span><span>One-time SMS activations and longer-term rentals.<br/><b>Supplier-backed availability. No invented stock.</b></span></div>
-          </div>
-
-          <div className="hero-art" aria-label="Illustration of a connected global number network">
-            <div className="art-top"><span>ELV / NETWORK OVERVIEW</span><span>FIG. 001</span></div>
-            <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-            <div className="world-core"><div className="core-ring"><Globe2 size={72} strokeWidth={0.85}/></div><span className="core-label">GLOBAL<br/>CONNECTIVITY</span></div>
-            <div className="node node-us"><span className="node-dot" /><b>US</b><small>+1</small></div>
-            <div className="node node-uk"><span className="node-dot" /><b>UK</b><small>+44</small></div>
-            <div className="node node-ng"><span className="node-dot" /><b>NG</b><small>+234</small></div>
-            <div className="node node-ae"><span className="node-dot" /><b>AE</b><small>+971</small></div>
-            <div className="art-bottom"><span>NETWORK MAP / CONCEPT</span><span>01 — GLOBAL REACH</span></div>
-            <div className="art-stamp"><RadioTower size={18}/><span>CONNECTED<br/>BY DESIGN</span></div>
-          </div>
+      <section className="intro">
+        <div className="intro-copy">
+          <div className="overline"><span>01</span> / THE NUMBER MARKETPLACE</div>
+          <h1>Numbers without<br/>the <em>runaround.</em></h1>
+          <p className="intro-lede">Find a number for the task at hand. Choose a country, decide how long you need it, and keep every order in one place.</p>
+          <div className="intro-meta"><span><Globe2 size={15}/> International reach</span><span><ShieldCheck size={15}/> Responsible supply</span><span><WalletCards size={15}/> Clear pricing</span></div>
         </div>
-        <div className="hero-bottom"><span>DESIGNED FOR INDIVIDUALS & BUSINESSES</span><span>SMS ACTIVATION <b>／</b> NUMBER RENTAL <b>／</b> ACCOUNT MANAGEMENT</span></div>
-      </section>
-
-      <section id="marketplace" className="market-section">
-        <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line"/> THE MARKETPLACE</div><h2>Find your place<br/>in the <em>network.</em></h2></div><p>Choose a destination and a number format that suits the job. When verified suppliers are connected, available options and exact prices will appear here.</p></div>
-        <div className="finder">
-          <div className="finder-head"><div><span className="micro-label">01 / DISCOVERY TOOL</span><h3>Explore number options</h3></div><span className="status-pill"><i/> PREVIEW MODE</span></div>
-          <div className="finder-fields">
-            <div className="finder-field"><label>DESTINATION</label><div><Globe2 size={18}/><span>Select a country</span><ChevronRight size={16}/></div></div>
-            <div className="finder-field"><label>NUMBER TYPE</label><div><MessageSquareText size={18}/><span>SMS activation or rental</span><ChevronRight size={16}/></div></div>
-            <div className="finder-field"><label>USE CASE</label><div><Search size={18}/><span>Select a supported service</span><ChevronRight size={16}/></div></div>
-            <button className="finder-submit" disabled>Browse numbers <ArrowRight size={17}/></button>
-          </div>
-          <div className="finder-note"><LockKeyhole size={14}/> Ordering will open after supplier, payment and compliance checks are complete.</div>
-        </div>
-        <div className="product-types">
-          <article><span className="type-number">01</span><div className="type-icon"><MessageSquareText size={21}/></div><div><h3>SMS activation</h3><p>For a single, time-limited verification workflow where the supplier and use case permit it.</p></div><span className="type-arrow">↗</span></article>
-          <article><span className="type-number">02</span><div className="type-icon"><Clock3 size={21}/></div><div><h3>Number rental</h3><p>Keep an eligible number for a defined period, with renewal terms shown upfront.</p></div><span className="type-arrow">↗</span></article>
+        <div className="intro-aside">
+          <div className="aside-index">ELV / 001</div>
+          <div className="signal-art" aria-hidden="true"><div className="signal-ring ring-a"/><div className="signal-ring ring-b"/><div className="signal-ring ring-c"/><div className="signal-center"><span>EV</span></div><i className="signal-point p-a"/><i className="signal-point p-b"/><i className="signal-point p-c"/><i className="signal-point p-d"/></div>
+          <div className="aside-caption"><span>CONNECTED BY DESIGN</span><span>EST. FOR EVERYWHERE</span></div>
         </div>
       </section>
 
-      <section id="coverage" className="coverage-section">
-        <div className="coverage-head"><div><div className="eyebrow"><span className="eyebrow-line"/> DESTINATIONS</div><h2>Local numbers.<br/><em>Global perspective.</em></h2></div><div className="coverage-aside"><span className="big-index">06</span><p>Example destinations<br/>not live inventory</p></div></div>
-        <div className="country-grid">{regions.map((r, i) => <div className="country-row" key={r.name}><span className="country-index">0{i+1}</span><span className="country-flag">{r.flag}</span><div className="country-name"><b>{r.name}</b><small>{r.tag}</small></div><span className="country-dial">{r.dial}</span><span className="country-state">PLANNED</span><ArrowUpRight size={17} className="country-arrow"/></div>)}</div>
-        <p className="coverage-disclaimer">Country examples illustrate the intended marketplace. Actual country and service availability will depend on authorized supplier coverage and local requirements.</p>
-      </section>
-
-      <section id="how-it-works" className="process-section">
-        <div className="process-title"><div className="eyebrow"><span className="eyebrow-line"/> A CLEARER PROCESS</div><h2>From search<br/>to <em>in control.</em></h2><p>No guesswork. Each step is designed to make the details clear before you commit.</p></div>
-        <div className="process-list">
-          <div className="process-item"><span>01</span><div><h3>Choose your destination</h3><p>Browse countries and supported services based on real supplier coverage.</p></div><Globe2 size={22}/></div>
-          <div className="process-item"><span>02</span><div><h3>Pick the right format</h3><p>Compare one-time activation with a longer-term rental and review the terms.</p></div><Clock3 size={22}/></div>
-          <div className="process-item"><span>03</span><div><h3>Pay and manage securely</h3><p>See the full price before checkout, then follow activity from your account.</p></div><Wallet size={22}/></div>
+      <section className="search-wrap" id="marketplace">
+        <div className="search-heading"><div><div className="section-tag">START HERE <span>— 01</span></div><h2>What do you need?</h2></div><span className="availability-label"><i/> INVENTORY CONNECTION PENDING</span></div>
+        <div className="search-panel">
+          <div className="field-block"><label htmlFor="country">COUNTRY OR REGION</label><div className="select-shell"><Globe2 size={17}/><select id="country" value={country} onChange={e=>{setCountry(e.target.value);setSearched(false)}}><option value="">Choose destination</option>{destinations.map(d=><option key={d.code} value={d.code}>{d.flag} {d.name} ({d.dial})</option>)}</select><ChevronDown size={15}/></div></div>
+          <div className="field-block"><label>NUMBER FORMAT</label><div className="choice-group"><button type="button" className={kind==="activation"?"choice active":"choice"} onClick={()=>{setKind("activation");setSearched(false)}}><MessageSquare size={16}/> One-time SMS</button><button type="button" className={kind==="rental"?"choice active":"choice"} onClick={()=>{setKind("rental");setSearched(false)}}><Clock3 size={16}/> Rental</button></div></div>
+          <div className="field-block"><label htmlFor="service">SERVICE</label><div className="select-shell"><Search size={17}/><select id="service" value={service} onChange={e=>{setService(e.target.value);setSearched(false)}}><option value="">Choose service</option><option value="general">General / other permitted use</option><option value="business">Business communications</option><option value="testing">Software testing</option></select><ChevronDown size={15}/></div></div>
+          <button className="search-button" onClick={runSearch}>Search inventory <ArrowRight size={17}/></button>
         </div>
+        {searched && <div className="search-feedback"><LockKeyhole size={17}/><div><b>Live inventory isn't connected yet.</b><span>{country ? "Your destination" : "Your search"} has been selected, but El-verify won't display prices or numbers until an authorized supplier confirms availability.</span></div></div>}
+        <div className="search-foot"><span><LockKeyhole size={13}/> No live stock or pricing is being advertised yet.</span><span>ACTIVATIONS + RENTALS</span></div>
       </section>
 
-      <section id="standards" className="standards-section"><div className="standards-mark"><ShieldCheck size={31}/></div><div><div className="eyebrow"><span className="eyebrow-line"/> BUILT ON TRUST</div><h2>Access should be<br/><em>clear. Safe. Accountable.</em></h2><p>El-verify is being built around authorized supply, transparent pricing, secure payments and responsible use. We will not list unsupported numbers or promise access that a supplier cannot provide.</p></div><div className="standard-points"><div><ShieldCheck size={18}/><span><b>Verified supply</b><small>Coverage confirmed with providers</small></span></div><div><Activity size={18}/><span><b>Transparent activity</b><small>Clear order and wallet records</small></span></div><div><LockKeyhole size={18}/><span><b>Security by design</b><small>Account and payment safeguards</small></span></div></div></section>
+      <section className="catalogue" id="coverage">
+        <div className="catalogue-head"><div><div className="section-tag">THE DIRECTORY <span>— 02</span></div><h2>Start with a <em>destination.</em></h2></div><p>Explore the markets El-verify is being built to serve. These are examples, not a representation of current number stock.</p></div>
+        <div className="directory">
+          <div className="directory-label"><span>DESTINATION</span><span>REGION</span><span>DIAL CODE</span><span>STATUS</span></div>
+          {destinations.map((d,i)=><div className="destination-row" key={d.code}><span className="destination-name"><small>{String(i+1).padStart(2,"0")}</small><b>{d.flag} {d.name}</b></span><span className="destination-region">{d.region}</span><span className="destination-dial">{d.dial}</span><span className="destination-status">PLANNED</span><ArrowUpRight size={16}/></div>)}
+        </div>
+        <p className="directory-note">Coverage will be published only after supplier inventory, local rules and supported services have been verified.</p>
+      </section>
 
-      <section className="closing-section"><div className="closing-kicker">EL-VERIFY / YOUR GLOBAL NUMBER MARKETPLACE</div><h2>Make every<br/><em>connection count.</em></h2><Link href="/register" className="button-light">Create your account <ArrowUpRight size={17}/></Link><span className="closing-orbit" /></section>
+      <section className="formats">
+        <div className="formats-title"><div className="section-tag">TWO WAYS TO CONNECT <span>— 03</span></div><h2>Choose the right<br/><em>kind of access.</em></h2></div>
+        <article className="format-card"><div className="format-top"><span>01 / SHORT-TERM</span><MessageSquare size={20}/></div><h3>SMS activation</h3><p>For a single, time-limited message workflow where the supplier and the service terms explicitly allow it.</p><div className="format-rule"/><span className="format-bottom">ONE-TIME USE <ArrowUpRight size={15}/></span></article>
+        <article className="format-card"><div className="format-top"><span>02 / EXTENDED</span><Clock3 size={20}/></div><h3>Number rental</h3><p>Keep an eligible number for a defined period. Review renewal, expiry and continued-use terms upfront.</p><div className="format-rule"/><span className="format-bottom">DEFINED DURATION <ArrowUpRight size={15}/></span></article>
+      </section>
 
-      <footer className="site-footer"><div className="footer-main"><Brand/><p>Global number services,<br/>thoughtfully brought together.</p><div className="footer-links"><a href="#marketplace">Marketplace</a><a href="#coverage">Destinations</a><a href="#how-it-works">How it works</a><Link href="/login">Log in</Link></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} EL-VERIFY. ALL RIGHTS RESERVED.</span><span>BY <b>MAZI SAINT CONCEPTS</b></span><span>GLOBAL NUMBER MARKETPLACE</span></div></footer>
+      <section className="workflow" id="how-it-works"><div className="workflow-intro"><div className="section-tag">A STRAIGHTFORWARD FLOW <span>— 04</span></div><h2>Know what happens<br/>at <em>every step.</em></h2><p>We want the process to be predictable: clear terms before payment, useful order information afterwards.</p></div><div className="workflow-steps"><div><span>01</span><section><h3>Choose a destination</h3><p>Browse countries and supported services backed by verified supplier coverage.</p></section><ArrowDownRight size={18}/></div><div><span>02</span><section><h3>Compare the details</h3><p>Check the number type, duration, price, limitations and applicable requirements.</p></section><ArrowDownRight size={18}/></div><div><span>03</span><section><h3>Manage your order</h3><p>Follow activation messages, rental status and payment records from your account.</p></section><ArrowDownRight size={18}/></div></div></section>
+
+      <section className="trust" id="trust"><div className="trust-icon"><ShieldCheck size={25}/></div><div className="trust-copy"><div className="section-tag">OUR OPERATING PRINCIPLES <span>— 05</span></div><h2>Access, with<br/><em>accountability.</em></h2><p>El-verify is being built around authorized suppliers, transparent charges and responsible use. We won't claim availability we can't verify, or position the service as a way to bypass identity checks, platform safeguards or local law.</p></div><div className="trust-list"><div><Check size={16}/><span><b>Authorized supply</b><small>Provider and coverage checks</small></span></div><div><Check size={16}/><span><b>Transparent records</b><small>Wallet and order history</small></span></div><div><Check size={16}/><span><b>Responsible use</b><small>Abuse controls and compliance</small></span></div></div></section>
+
+      <section className="closing"><div><div className="section-tag">EL-VERIFY / GLOBAL NUMBER MARKETPLACE</div><h2>One place to manage<br/><em>every connection.</em></h2></div><Link href="/register" className="closing-link">Create your account <ArrowUpRight size={17}/></Link><span className="closing-code">ELV—GLOBAL / 2026</span></section>
+      <footer className="footer"><div className="footer-main"><Brand/><p>A clearer way to discover<br/>and manage number services.</p><div className="footer-links"><a href="#marketplace">Marketplace</a><a href="#coverage">Destinations</a><a href="#trust">Trust & safety</a><Link href="/login">Sign in</Link><a href="mailto:support@el-verify.com">Contact</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} EL-VERIFY. ALL RIGHTS RESERVED.</span><span>AN INDEPENDENT PRODUCT BY <b>MAZI SAINT CONCEPTS</b></span></div></footer>
     </main>
   );
 }
