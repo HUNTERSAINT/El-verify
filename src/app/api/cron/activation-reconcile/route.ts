@@ -21,10 +21,19 @@ export async function GET(request: Request) {
     checked++;
     try {
       const state = await checkSmsPoolNumber(activation.providerOrderId);
-      if (state.status !== 6) {
-        const cancelled = await cancelSmsPoolNumber(activation.providerOrderId);
-        if (cancelled.success !== 1) continue;
+      // SMSPool status 6 means the activation completed (SMS received). Never refund it.
+      if (state.status === 6) {
+        await prisma.activation.updateMany({
+          where: { id: activation.id, status: { in: ["ACTIVE", "PENDING"] } },
+          data: { status: "COMPLETED" },
+        });
+        continue;
       }
+      // Fail closed on an unknown/malformed supplier response. Only refund after
+      // SMSPool explicitly reports a non-completed state and confirms cancellation.
+      if (typeof state.status !== "number") continue;
+      const cancelled = await cancelSmsPoolNumber(activation.providerOrderId);
+      if (cancelled.success !== 1) continue;
       const done = await prisma.$transaction(async (tx) => {
         const key = `activation-refund:${activation.id}`;
         if (await tx.walletTransaction.findUnique({ where: { idempotencyKey: key } })) return false;
