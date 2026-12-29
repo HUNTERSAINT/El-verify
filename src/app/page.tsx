@@ -4,14 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clock3, Globe2, LockKeyhole, Menu, MessageSquare, Search, ShieldCheck, WalletCards } from "lucide-react";
 
-const destinations = [
-  { flag: "🇺🇸", name: "United States", dial: "+1", region: "Americas", code: "US" },
-  { flag: "🇬🇧", name: "United Kingdom", dial: "+44", region: "Europe", code: "GB" },
-  { flag: "🇨🇦", name: "Canada", dial: "+1", region: "Americas", code: "CA" },
-  { flag: "🇳🇬", name: "Nigeria", dial: "+234", region: "Africa", code: "NG" },
-  { flag: "🇩🇪", name: "Germany", dial: "+49", region: "Europe", code: "DE" },
-  { flag: "🇦🇪", name: "United Arab Emirates", dial: "+971", region: "Middle East", code: "AE" },
-];
+const countryCodes = "AD AE AF AG AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const destinations = countryCodes.map((code) => ({ code, name: regionNames.of(code) || code, flag: String.fromCodePoint(...[...code].map((char) => 127397 + char.charCodeAt(0))), region: "Worldwide" })).sort((a, b) => a.name.localeCompare(b.name));
 
 function Brand() {
   return <Link href="/" className="brand" aria-label="El-verify home"><span className="brand-symbol">e<span>.</span></span><span className="brand-word">el-verify<small>BY MAZI SAINT CONCEPTS</small></span></Link>;
@@ -52,7 +47,7 @@ export default function Home() {
       <section className="search-wrap" id="marketplace">
         <div className="search-heading"><div><div className="section-tag">START HERE <span>— 01</span></div><h2>What do you need?</h2></div><span className="availability-label"><i/> INVENTORY CONNECTION PENDING</span></div>
         <div className="search-panel">
-          <div className="field-block"><label htmlFor="country">COUNTRY OR REGION</label><div className="select-shell"><Globe2 size={17}/><select id="country" value={country} onChange={e=>{setCountry(e.target.value);setSearched(false)}}><option value="">Choose destination</option>{destinations.map(d=><option key={d.code} value={d.code}>{d.flag} {d.name} ({d.dial})</option>)}</select><ChevronDown size={15}/></div></div>
+          <div className="field-block"><label htmlFor="country">COUNTRY OR REGION</label><div className="select-shell"><Globe2 size={17}/><select id="country" value={country} onChange={e=>{setCountry(e.target.value);setSearched(false)}}><option value="">Choose destination</option>{destinations.map(d=><option key={d.code} value={d.code}>{d.flag} {d.name}</option>)}</select><ChevronDown size={15}/></div></div>
           <div className="field-block"><label>NUMBER FORMAT</label><div className="choice-group"><button type="button" className={kind==="activation"?"choice active":"choice"} onClick={()=>{setKind("activation");setSearched(false)}}><MessageSquare size={16}/> One-time SMS</button><button type="button" className={kind==="rental"?"choice active":"choice"} onClick={()=>{setKind("rental");setSearched(false)}}><Clock3 size={16}/> Rental</button></div></div>
           <div className="field-block"><label htmlFor="service">SERVICE</label><div className="select-shell"><Search size={17}/><select id="service" value={service} onChange={e=>{setService(e.target.value);setSearched(false)}}><option value="">Choose service</option><option value="general">General / other permitted use</option><option value="business">Business communications</option><option value="testing">Software testing</option></select><ChevronDown size={15}/></div></div>
           <button className="search-button" onClick={runSearch}>Search inventory <ArrowRight size={17}/></button>
@@ -64,8 +59,8 @@ export default function Home() {
       <section className="catalogue" id="coverage">
         <div className="catalogue-head"><div><div className="section-tag">THE DIRECTORY <span>— 02</span></div><h2>Start with a <em>destination.</em></h2></div><p>Explore the markets El-verify is being built to serve. These are examples, not a representation of current number stock.</p></div>
         <div className="directory">
-          <div className="directory-label"><span>DESTINATION</span><span>REGION</span><span>DIAL CODE</span><span>STATUS</span></div>
-          {destinations.map((d,i)=><div className="destination-row" key={d.code}><span className="destination-name"><small>{String(i+1).padStart(2,"0")}</small><b>{d.flag} {d.name}</b></span><span className="destination-region">{d.region}</span><span className="destination-dial">{d.dial}</span><span className="destination-status">PLANNED</span><ArrowUpRight size={16}/></div>)}
+          <div className="directory-label"><span>DESTINATION</span><span>REGION</span><span>COUNTRY CODE</span><span>STATUS</span></div>
+          {destinations.map((d,i)=><div className="destination-row" key={d.code}><span className="destination-name"><small>{String(i+1).padStart(2,"0")}</small><b>{d.flag} {d.name}</b></span><span className="destination-region">{d.region}</span><span className="destination-dial">{d.code}</span><span className="destination-status">PLANNED</span><ArrowUpRight size={16}/></div>)}
         </div>
         <p className="directory-note">Coverage will be published only after supplier inventory, local rules and supported services have been verified.</p>
       </section>
