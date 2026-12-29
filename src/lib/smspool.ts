@@ -132,11 +132,11 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
     return {
       days: Number(days),
       priceUsd: numericPrice,
-      amountNgn: quote.supplierCostNgn,
+      amountNgn: quote.supplierCostNgn + 5000,
       supplierCostNgn: quote.supplierCostNgn,
       fxRate: quote.fxRate,
       fxSource: quote.fxSource,
-      markupNgn: 0,
+      markupNgn: 5000,
     };
   }));
   // Stock is a separate authenticated endpoint. Keep valid public prices visible
