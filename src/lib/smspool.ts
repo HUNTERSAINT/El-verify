@@ -103,28 +103,28 @@ export async function getSmsPoolAvailability(countryId: number, serviceId: numbe
 }
 
 export async function getSmsPoolRentalCatalog() {
-  const data = await readJson<SmsPoolRentalCountry[]>("/rental/retrieve_all", { next: { revalidate: 1800 } });
-  return (Array.isArray(data) ? data : []).filter((item) => item.ID && item.name && !BLOCKED_COUNTRIES.has((item.tag || "").toUpperCase()))
-    .map((item) => ({ id: item.ID, name: item.name, region: item.region || "Other", pool: item.pool || null }))
+  const result = await postPublic<{ success?: number; data?: SmsPoolRentalCountry[] }>("/rental/retrieve_all", { type: 1 });
+  return (Array.isArray(result.data) ? result.data : []).filter((item) => item.ID && item.name && !/russia|belarus|north korea|iran|syria|cuba/i.test(item.name))
+    .map((item) => ({ id: item.ID, name: item.name, region: item.region || "Other", pool: item.pool || null, durations: Object.keys(item.pricing || {}).map(Number).filter((n) => n > 0).sort((a, b) => a - b) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
   const fields: Record<string, string | number> = { id };
   if (serviceId) fields.service = serviceId;
-  const [pricing, countryList] = await Promise.all([
+  const [pricing, countryResult] = await Promise.all([
     postPublic<{ pricing?: Record<string, number>; extend?: Record<string, number> }>("/rental/retrieve_pricing", fields),
-    readJson<SmsPoolRentalCountry[]>("/rental/retrieve_all", { next: { revalidate: 1800 } }),
+    postPublic<{ success?: number; data?: SmsPoolRentalCountry[] }>("/rental/retrieve_all", { type: 1 }),
   ]);
-  const country = countryList.find((item) => item.ID === id);
-  if (!country || BLOCKED_COUNTRIES.has((country.tag || "").toUpperCase())) throw new Error("This rental destination is not available.");
+  const country = (countryResult.data || []).find((item) => item.ID === id);
+  if (!country || /russia|belarus|north korea|iran|syria|cuba/i.test(country.name)) throw new Error("This rental destination is not available.");
   const terms = await Promise.all(Object.entries(pricing.pricing || {}).map(async ([days, price]) => ({
     days: Number(days),
     priceUsd: Number(price),
     ...(await quoteNgn(Number(price))),
   })));
   const stock = await Promise.all(terms.map(async (term) => {
-    const result = await postPublic<{ success?: number; count?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
+    const result = await postPrivate<{ success?: number; count?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
     return { ...term, stock: Math.max(0, Number(result.count || 0)) };
   }));
   return { country: { id: country.ID, name: country.name }, terms: stock.filter((term) => term.days > 0 && Number.isFinite(term.priceUsd) && term.priceUsd > 0).sort((a, b) => a.days - b.days), currency: "NGN" };
