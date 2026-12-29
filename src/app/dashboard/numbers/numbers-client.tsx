@@ -16,13 +16,8 @@ export default function NumbersClient({ initialActivations, initialRentals }: Pr
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [a, r] = await Promise.all([
-        Promise.all(activations.filter(x => ["ACTIVE", "PENDING"].includes(x.status)).map(async item => {
-          const response = await fetch(`/api/orders/activation/${item.id}/check`, { cache: "no-store" });
-          if (!response.ok) return item;
-          const data = await response.json();
-          return { ...item, ...data.activation, price: String(data.activation?.price ?? item.price), country: data.activation?.country ?? item.country, service: data.activation?.service ?? item.service, messages: data.messages ?? item.messages };
-        })),
+      const [activationResponse, r] = await Promise.all([
+        fetch("/api/orders/activation/refresh", { method: "POST", cache: "no-store" }),
         Promise.all(rentals.filter(x => ["ACTIVE", "PENDING"].includes(x.status)).map(async item => {
           const response = await fetch(`/api/orders/rental/${item.id}/messages`, { cache: "no-store" });
           if (!response.ok) return item;
@@ -30,7 +25,11 @@ export default function NumbersClient({ initialActivations, initialRentals }: Pr
           return { ...item, ...data.rental, price: String(data.rental?.price ?? item.price), country: data.rental?.country ?? item.country, service: data.rental?.service ?? item.service, messages: data.messages ?? item.messages };
         })),
       ]);
-      setActivations(previous => previous.map(item => a.find(next => next.id === item.id) ?? item));
+      const activationData = activationResponse.ok ? await activationResponse.json() : null;
+      const a = (activationData?.activations || []).map((next: NumberOrder) => ({
+        ...next, price: String(next.price), messages: next.messages ?? [],
+      }));
+      setActivations(previous => previous.map(item => a.find((next: NumberOrder) => next.id === item.id) ?? item));
       setRentals(previous => previous.map(item => r.find(next => next.id === item.id) ?? item));
     } finally {
       setRefreshing(false);
@@ -57,7 +56,7 @@ export default function NumbersClient({ initialActivations, initialRentals }: Pr
   }
 
   return <div className="mt-7">
-    <div className="mb-4 flex items-center justify-between"><p className="text-xs text-slate-500">Active orders refresh automatically every 20 seconds.</p><button onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border border-[#d5ddd4] bg-white px-3 py-2 text-xs font-semibold text-[#315b49]">{refreshing ? <LoaderCircle size={14} className="animate-spin"/> : <RefreshCw size={14}/>} Refresh now</button></div>
+    <div className="mb-4 flex items-center justify-between"><p className="text-xs text-slate-500">Active orders refresh automatically every 20 seconds using a single supplier refresh request.</p><button onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border border-[#d5ddd4] bg-white px-3 py-2 text-xs font-semibold text-[#315b49]">{refreshing ? <LoaderCircle size={14} className="animate-spin"/> : <RefreshCw size={14}/>} Refresh now</button></div>
     <section><div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">One-time activations</h2><span className="text-xs text-slate-400">{activations.length} orders</span></div>{activations.length ? <div className="grid gap-4 md:grid-cols-2">{activations.map(item => <OrderCard key={item.id} item={item} rental={false}/>)}</div> : <div className="rounded-2xl border border-dashed border-[#cfd7ce] p-8 text-center text-sm text-slate-500">No activations yet. Choose a service to buy your first number.</div>}</section>
     <section className="mt-8"><div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Long-term rentals</h2><span className="text-xs text-slate-400">{rentals.length} rentals</span></div>{rentals.length ? <div className="grid gap-4 md:grid-cols-2">{rentals.map(item => <OrderCard key={item.id} item={item} rental/>)}</div> : <div className="rounded-2xl border border-dashed border-[#cfd7ce] p-8 text-center text-sm text-slate-500">No rentals yet. Choose a rental term from the marketplace.</div>}</section>
   </div>;
