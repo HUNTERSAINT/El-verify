@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (activation) return NextResponse.json({ activation, repeated: true });
   }
 
-  if (!process.env.SMSPOOL_API_KEY) return error("Number ordering is not configured yet.", 503);
+  if (!process.env.SMSPOOL_API_KEY || process.env.SMSPOOL_API_KEY_ROTATED !== "true") return error("Supplier ordering is locked until the SMSPool API key has been rotated and SMSPOOL_API_KEY_ROTATED is set to true in Railway.", 503);
 
   try {
     const catalog = await getSmsPoolCatalog();
