@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const rental = await prisma.rental.findFirst({ where: { id: String((existing.metadata as any).rentalId), userId: user.id }, include: { country: true, service: true } });
     if (rental) return NextResponse.json({ rental, repeated: true });
   }
-  if (!process.env.SMSPOOL_API_KEY) return error("Number rental ordering is not configured yet.", 503);
+  if (!process.env.SMSPOOL_API_KEY || process.env.SMSPOOL_API_KEY_ROTATED !== "true") return error("Supplier ordering is locked until the SMSPool API key has been rotated and SMSPOOL_API_KEY_ROTATED is set to true in Railway.", 503);
 
   try {
     const catalog = await getSmsPoolRentalPricing(countryId, serviceId);
