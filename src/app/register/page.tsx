@@ -1,0 +1,6 @@
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+
+export default function RegisterPage() {
+  return <main className="grid min-h-screen place-items-center bg-[#f7f9fc] px-5 py-12"><div className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 shadow-xl shadow-slate-200/60"><Link href="/" className="flex items-center gap-2 text-xl font-black"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-white"><ShieldCheck/></span>El-verify<span className="text-blue-600">.</span></Link><h1 className="mt-9 text-2xl font-black text-[#10213d]">Create your account</h1><p className="mt-2 text-sm leading-6 text-slate-500">Your El-verify account will bring your activations, rentals and transactions together.</p><div className="mt-7 rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Registration will be enabled after secure authentication and verification are implemented.</div><Link href="/" className="mt-7 block rounded-xl bg-blue-600 px-5 py-3.5 text-center text-sm font-bold text-white hover:bg-blue-700">Back to home</Link><p className="mt-6 text-center text-xs text-slate-400">Already registered? <Link href="/login" className="font-bold text-blue-600">Log in</Link></p></div></main>;
+}
