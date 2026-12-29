@@ -31,7 +31,7 @@ async function refundActivation(activationId: string, userId: string, reason: st
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to view this number." }, { status: 401 });
-  const limit = await rateLimit(`activation-check:${user.id}`, 30, 60_000);
+  const limit = await rateLimit(`activation-check:${user.id}`, 240, 60_000);
   if (!limit.allowed) return NextResponse.json({ error: "Please wait before checking again." }, { status: 429 });
   const { id } = await context.params;
   const activation = await prisma.activation.findFirst({ where: { id, userId: user.id }, include: { country: true, service: true } });
