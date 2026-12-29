@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import LiveMarketplace from "@/components/live-marketplace";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clock3, Globe2, LockKeyhole, Menu, MessageSquare, Search, ShieldCheck, WalletCards } from "lucide-react";
 
 const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
@@ -13,13 +13,6 @@ function Brand() {
 }
 
 export default function Home() {
-  const [country, setCountry] = useState("");
-  const [kind, setKind] = useState("activation");
-  const [service, setService] = useState("");
-  const [searched, setSearched] = useState(false);
-
-  const runSearch = () => setSearched(true);
-
   return (
     <main className="site-shell">
       <div className="utility-bar"><span><i className="live-dot" /> A GLOBAL NUMBER MARKETPLACE</span><span>BUILT FOR CLEAR, RESPONSIBLE ACCESS <b>↗</b></span></div>
@@ -44,17 +37,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="search-wrap" id="marketplace">
-        <div className="search-heading"><div><div className="section-tag">START HERE <span>— 01</span></div><h2>What do you need?</h2></div><span className="availability-label"><i/> INVENTORY CONNECTION PENDING</span></div>
-        <div className="search-panel">
-          <div className="field-block"><label htmlFor="country">COUNTRY OR REGION</label><div className="select-shell"><Globe2 size={17}/><select id="country" value={country} onChange={e=>{setCountry(e.target.value);setSearched(false)}}><option value="">Choose destination</option>{destinations.map(d=><option key={d.code} value={d.code}>{d.flag} {d.name}</option>)}</select><ChevronDown size={15}/></div></div>
-          <div className="field-block"><label>NUMBER FORMAT</label><div className="choice-group"><button type="button" className={kind==="activation"?"choice active":"choice"} onClick={()=>{setKind("activation");setSearched(false)}}><MessageSquare size={16}/> One-time SMS</button><button type="button" className={kind==="rental"?"choice active":"choice"} onClick={()=>{setKind("rental");setSearched(false)}}><Clock3 size={16}/> Rental</button></div></div>
-          <div className="field-block"><label htmlFor="service">SERVICE</label><div className="select-shell"><Search size={17}/><select id="service" value={service} onChange={e=>{setService(e.target.value);setSearched(false)}}><option value="">Choose service</option><option value="general">General / other permitted use</option><option value="business">Business communications</option><option value="testing">Software testing</option></select><ChevronDown size={15}/></div></div>
-          <button className="search-button" onClick={runSearch}>Search inventory <ArrowRight size={17}/></button>
-        </div>
-        {searched && <div className="search-feedback"><LockKeyhole size={17}/><div><b>Live inventory isn't connected yet.</b><span>{country ? "Your destination" : "Your search"} has been selected, but El-verify won't display prices or numbers until an authorized supplier confirms availability.</span></div></div>}
-        <div className="search-foot"><span><LockKeyhole size={13}/> No live stock or pricing is being advertised yet.</span><span>ACTIVATIONS + RENTALS</span></div>
-      </section>
+      <LiveMarketplace />
 
       <section className="catalogue" id="coverage">
         <div className="catalogue-head"><div><div className="section-tag">THE DIRECTORY <span>— 02</span></div><h2>Start with a <em>destination.</em></h2></div><p>Explore the markets El-verify is being built to serve. These are examples, not a representation of current number stock.</p></div>
