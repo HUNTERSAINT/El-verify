@@ -45,7 +45,7 @@ export default function LiveMarketplace() {
       if (!active) return;
       setCatalog(numberCatalog);
       setRentalCountries(rentals.countries || []);
-      setOrderReady(numberCatalog.orderReady === true && rentals.orderReady === true);
+      setOrderReady(numberCatalog.orderReady === true);
       setRentalOrderReady(rentals.rentalPurchaseReady === true);
     }).catch(error => { if (active) setCatalogError(error instanceof Error ? error.message : "Supplier catalogue unavailable."); })
       .finally(() => { if (active) setLoadingCatalog(false); });
@@ -155,7 +155,7 @@ export default function LiveMarketplace() {
       </div>
 
       {catalogError && <div className="mt-4 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><CircleAlert size={18}/>{catalogError}</div>}
-      {!loadingCatalog && !orderReady && <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><CircleAlert size={18} className="mt-0.5 shrink-0"/><span><b>Checkout setup required.</b> Live prices and stock are visible. One-time purchases require secured supplier checkout; long-term rentals remain paused until supplier-enforced price protection is confirmed.</span></div>}
+      {!loadingCatalog && ((mode === "activation" && !orderReady) || (mode === "rental" && (!orderReady || !rentalOrderReady))) && <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><CircleAlert size={18} className="mt-0.5 shrink-0"/><span>{mode === "activation" ? "Purchases are temporarily paused while the SMSPool API credential is secured. You can still check live stock and prices." : !orderReady ? "Rental checkout is temporarily paused while the SMSPool API credential is secured." : "Rental checkout is paused until supplier-enforced maximum-price protection is confirmed. This prevents a rental from being sold below its supplier cost."}</span></div>}
       {inventoryError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span className="flex items-center gap-2"><CircleAlert size={18}/>{inventoryError}</span>{inventoryError.includes("sign in") && <a href="/login" className="font-bold underline">Sign in</a>}</div>}
 
       {availability && <div className="mt-5 rounded-2xl border border-[#dfe4dc] bg-white p-5 md:p-6">
