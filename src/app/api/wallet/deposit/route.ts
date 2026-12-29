@@ -43,7 +43,14 @@ export async function POST(request: Request) {
   });
 
   try {
-    const origin = new URL(request.url).origin;
+    // Paystack must receive the public site URL, never Railway's internal host.
+    // APP_URL is the canonical override; Origin is safe here because sameOriginGuard
+    // has already validated it against the externally forwarded host.
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+    const publicOrigin = process.env.APP_URL || request.headers.get("origin") ||
+      (forwardedHost ? `${forwardedProto}://${forwardedHost}` : "https://el-verify-web-production.up.railway.app");
+    const origin = new URL(publicOrigin).origin;
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
@@ -52,7 +59,7 @@ export async function POST(request: Request) {
         amount: amountKobo,
         currency: "NGN",
         reference,
-        callback_url: `${origin}/dashboard/wallet?reference=${encodeURIComponent(reference)}`,
+        callback_url: `${origin}/dashboard/wallet/result?reference=${encodeURIComponent(reference)}`,
         metadata: { userId: user.id, purpose: "wallet_funding", brand: "El-verify" },
       }),
       cache: "no-store",
