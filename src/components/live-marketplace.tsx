@@ -101,7 +101,10 @@ export default function LiveMarketplace() {
     if (mode === "rental" && (!rentalPricing || !selectedTerm || selectedTerm.stock < 1)) return;
     setOrdering(true); setInventoryError("");
     try {
-      const storageKey = `elv-order:${mode}:${countryId}:${serviceId}:${mode === "activation" ? selectedPool : selectedDays}`;\n      const stableKey = sessionStorage.getItem(storageKey) || idempotencyKey;\n      sessionStorage.setItem(storageKey, stableKey);\n      const response = await fetch(mode === "activation" ? "/api/orders/activation" : "/api/orders/rental", {
+      const storageKey = `elv-order:${mode}:${countryId}:${serviceId}:${mode === "activation" ? selectedPool : selectedDays}`;
+      const stableKey = sessionStorage.getItem(storageKey) || idempotencyKey;
+      sessionStorage.setItem(storageKey, stableKey);
+      const response = await fetch(mode === "activation" ? "/api/orders/activation" : "/api/orders/rental", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           countryId: Number(countryId),
@@ -113,7 +116,8 @@ export default function LiveMarketplace() {
       const data = await response.json();
       if (response.status === 401) { setInventoryError("Please sign in first. Your selection is ready; sign in and return to the marketplace."); return; }
       if (!response.ok && response.status !== 202) throw new Error(data.error || "The supplier could not complete this order.");
-      if (response.status !== 202) sessionStorage.removeItem(storageKey);\n      window.location.assign("/dashboard/numbers");
+      if (response.status !== 202) sessionStorage.removeItem(storageKey);
+      window.location.assign("/dashboard/numbers");
     } catch (error) {
       setInventoryError(error instanceof Error ? error.message : "Could not place the order.");
     } finally { setOrdering(false); }
