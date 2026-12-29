@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { clientAddress, rateLimit, sameOriginGuard } from "@/lib/security";
+import { rateLimit, sameOriginGuard } from "@/lib/security";
 import { getSmsPoolAvailability, getSmsPoolCatalog, isAllowedSmsPoolCountry, isAllowedSmsPoolService, purchaseSmsPoolNumber, quoteNgn } from "@/lib/smspool";
 
 export const runtime = "nodejs";
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
     const activationId = randomUUID();
     const walletTxId = randomUUID();
-    const reference = `ELV-ACT-${randomUUID()}`;
+    const reference = `ELV-ACT-${activationId}`;
     const reserved = await prisma.$transaction(async (tx) => {
       const debit = await tx.wallet.updateMany({ where: { id: wallet.id, balance: { gte: reserve.toFixed(2) } }, data: { balance: { decrement: reserve.toFixed(2) } } });
       if (debit.count !== 1) return false;
