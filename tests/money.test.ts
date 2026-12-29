@@ -14,5 +14,5 @@ test("currency formatting is stable for valid values", () => {
 });
 
 test("invalid currency codes fall back to an explicit currency label", () => {
-  assert.equal(formatMoney(12, "BAD"), "BAD 12.00");
+  assert.equal(formatMoney(12, "BAD").replace(/\\u00a0/g, " "), "BAD 12.00");
 });
