@@ -141,8 +141,8 @@ export default function LiveMarketplace() {
         </div>
         <div className="field-block">
           <label htmlFor="live-service-search">SERVICE / PLATFORM {mode === "rental" && <span className="font-normal text-slate-400">· required</span>}</label>
-          <input id="live-service-search" className="w-full rounded-xl border border-[#d9ded7] bg-white px-4 py-3 text-sm outline-none focus:border-[#315b49]" value={serviceQuery} onChange={event => { setServiceQuery(event.target.value); setServiceId(""); setAvailability(null); setRentalPricing(null); }} placeholder="Search approved services…" disabled={!catalog}/>
-          <select className="mt-2 w-full rounded-xl border border-[#d9ded7] bg-white px-4 py-3 text-sm outline-none focus:border-[#315b49]" aria-label="Select service" value={serviceId} onChange={event => { setServiceId(event.target.value); setAvailability(null); setRentalPricing(null); setIdempotencyKey(crypto.randomUUID()); setIdempotencyKey(crypto.randomUUID()); }} disabled={!catalog || filteredServices.length === 0}>
+          <input id="live-service-search" className="w-full rounded-xl border border-[#d9ded7] bg-white px-4 py-3 text-sm outline-none focus:border-[#315b49]" value={serviceQuery} onChange={event => { setServiceQuery(event.target.value); setServiceId(""); setAvailability(null); setRentalPricing(null); setIdempotencyKey(crypto.randomUUID()); }} placeholder="Search approved services…" disabled={!catalog}/>
+          <select className="mt-2 w-full rounded-xl border border-[#d9ded7] bg-white px-4 py-3 text-sm outline-none focus:border-[#315b49]" aria-label="Select service" value={serviceId} onChange={event => { setServiceId(event.target.value); setAvailability(null); setRentalPricing(null); setIdempotencyKey(crypto.randomUUID()); }} disabled={!catalog || filteredServices.length === 0}>
             <option value="">Select an approved service</option>
             {filteredServices.map(item => <option key={item.ID} value={item.ID}>{item.name}</option>)}
           </select>
