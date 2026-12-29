@@ -41,15 +41,24 @@ async function reconcileUnknownSupplierOrder(input: { activationId: string; wall
   return prisma.$transaction(async (tx) => {
     const current = await tx.activation.findUnique({ where: { id: input.activationId } });
     if (!current || current.providerOrderId) return current;
+    const smsBody = String(order.full_code || order.code || "").trim();
+    const hasCode = !!smsBody && smsBody !== "0";
     await tx.activation.update({ where: { id: input.activationId }, data: {
-      providerOrderId: orderId, phoneNumber: String(phone), status: order.status === "completed" ? "COMPLETED" : "ACTIVE",
+      providerOrderId: orderId, phoneNumber: String(phone), status: hasCode || order.status === "completed" ? "COMPLETED" : "ACTIVE",
       expiresAt: expiry > 0 ? new Date(expiry * 1000) : new Date(Date.now() + Number(order.time_left || 1200) * 1000),
     } });
+    if (hasCode) {
+      await tx.smsMessage.upsert({
+        where: { providerMessageId: `SMSPOOL-${orderId}-${smsBody.slice(0, 120)}` },
+        create: { activationId: input.activationId, providerMessageId: `SMSPOOL-${orderId}-${smsBody.slice(0, 120)}`, sender: input.serviceName, body: smsBody },
+        update: {},
+      });
+    }
     await tx.walletTransaction.update({ where: { id: input.walletTxId }, data: { status: "COMPLETED", metadata: {
       activationId: input.activationId, supplier: "SMSPool", supplierOrderId: orderId,
       supplierCostUsd: Number(order.cost || 0), recoveredAfterUncertainResponse: true,
     } } });
-    return tx.activation.findUnique({ where: { id: input.activationId }, include: { country: true, service: true } });
+    return tx.activation.findUnique({ where: { id: input.activationId }, include: { country: true, service: true, messages: { orderBy: { receivedAt: "desc" } } } });
   });
 }
 
