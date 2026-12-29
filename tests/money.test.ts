@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SUPPORTED_CURRENCIES, formatMoney, isSupportedCurrency } from "../src/lib/money";
 
 test("only the currencies actually enabled for funding are advertised", () => {
-  assert.deepEqual(SUPPORTED_CURRENCIES, ["NGN", "USD", "GBP", "EUR"]);
+  assert.deepEqual(SUPPORTED_CURRENCIES, ["NGN"]);
   assert.equal(isSupportedCurrency("NGN"), true);
   assert.equal(isSupportedCurrency("CAD"), false);
 });
