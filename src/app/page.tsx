@@ -10,7 +10,7 @@ const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 const destinations = countryCodes.map((code) => ({ code, name: regionNames.of(code) || code, flag: String.fromCodePoint(...[...code].map((char) => 127397 + char.charCodeAt(0))), region: "Worldwide" })).sort((a, b) => a.name.localeCompare(b.name));
 
 function Brand() {
-  return <Link href="/" className="brand" aria-label="El-verify home"><span className="brand-symbol">e<span>.</span></span><span className="brand-word">el-verify<small>BY MAZI SAINT CONCEPTS</small></span></Link>;
+  return <Link href="/" className="brand" aria-label="El-verify by Mazi Saint Concepts home"><img className="brand-logo" src="/el-verify-logo.svg" alt="El-verify by Mazi Saint Concepts" width="220" height="54" /></Link>;
 }
 
 type SessionUser = { id: string; email: string; displayName: string | null; role: string } | null;
