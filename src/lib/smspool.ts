@@ -143,11 +143,19 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
   // if that endpoint is temporarily unavailable; -1 means stock is unverified.
   const stock = await Promise.all(terms.map(async (term) => {
     try {
-      const result = await postPrivate<{ success?: number; count?: number; amount?: number; stock?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
-      const count = Number(result.count ?? result.amount ?? result.stock);
-      return { ...term, stock: Number.isFinite(count) ? Math.max(0, count) : -1 };
+      // SMSPool's rental-stock endpoint accepts the rental ID and duration.
+      // A service_id is not part of its documented stock request schema.
+      const result = await postPrivate<{ success?: number | string; count?: number | string; amount?: number | string; stock?: number | string }>("/rental/stock", { id, days: term.days });
+      if (Number(result.success) !== 1) {
+        throw new Error(`SMSPool did not confirm rental stock (success=${String(result.success ?? "missing")}).`);
+      }
+      const rawCount = result.count ?? result.amount ?? result.stock;
+      const count = rawCount === undefined || rawCount === null || rawCount === "" ? Number.NaN : Number(rawCount);
+      if (!Number.isFinite(count) || count < 0) throw new Error("SMSPool returned an invalid rental stock count.");
+      return { ...term, stock: Math.floor(count) };
     } catch (error) {
-      console.error("SMSPool rental stock check error", { id, days: term.days, error });
+      const message = error instanceof Error ? error.message : "Unknown stock-check error";
+      console.error("SMSPool rental stock check error", { id, days: term.days, message });
       return { ...term, stock: -1 };
     }
   }));
