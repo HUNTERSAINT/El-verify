@@ -20,7 +20,7 @@ export default function LiveMarketplace() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [rentalCountries, setRentalCountries] = useState<RentalCountry[]>([]);
   const [catalogError, setCatalogError] = useState("");
-  const [orderReady, setOrderReady] = useState(false);
+  const [orderReady, setOrderReady] = useState(false);\n  const [rentalOrderReady, setRentalOrderReady] = useState(false);
   const [countryId, setCountryId] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -39,12 +39,12 @@ export default function LiveMarketplace() {
     let active = true;
     Promise.all([
       fetch("/api/marketplace/catalog").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load services."); return data as Catalog; }),
-      fetch("/api/marketplace/rentals").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load rental destinations."); return data as { countries: RentalCountry[]; orderReady?: boolean }; }),
+      fetch("/api/marketplace/rentals").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load rental destinations."); return data as { countries: RentalCountry[]; orderReady?: boolean; rentalPurchaseReady?: boolean }; }),
     ]).then(([numberCatalog, rentals]) => {
       if (!active) return;
       setCatalog(numberCatalog);
       setRentalCountries(rentals.countries || []);
-      setOrderReady(numberCatalog.orderReady === true && rentals.orderReady === true);
+      setOrderReady(numberCatalog.orderReady === true && rentals.orderReady === true);\n      setRentalOrderReady(rentals.rentalPurchaseReady === true);
     }).catch(error => { if (active) setCatalogError(error instanceof Error ? error.message : "Supplier catalogue unavailable."); })
       .finally(() => { if (active) setLoadingCatalog(false); });
     return () => { active = false; };
@@ -95,7 +95,7 @@ export default function LiveMarketplace() {
   }
 
   async function placeOrder() {
-    if (!orderReady) { setInventoryError("Checkout is temporarily locked while the supplier API key is being rotated and secured in Railway."); return; }
+    if (!orderReady) { setInventoryError("Checkout is temporarily locked while the supplier API key is being rotated and secured in Railway."); return; }\n    if (mode === "rental" && !rentalOrderReady) { setInventoryError("Long-term rental checkout is temporarily paused until the supplier confirms enforceable maximum-price protection. You can still browse rental prices."); return; }
     if (!acceptedTerms) { setInventoryError("Please accept the responsible-use terms before ordering."); return; }
     if (mode === "activation" && (!availability || !selectedPrice || availability.stock < 1)) return;
     if (mode === "rental" && (!rentalPricing || !selectedTerm || selectedTerm.stock < 1)) return;
@@ -152,7 +152,7 @@ export default function LiveMarketplace() {
       </div>
 
       {catalogError && <div className="mt-4 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><CircleAlert size={18}/>{catalogError}</div>}
-      {!loadingCatalog && !orderReady && <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><CircleAlert size={18} className="mt-0.5 shrink-0"/><span><b>Checkout setup required.</b> Live prices and stock are visible, but purchases are temporarily locked while supplier checkout is being secured.</span></div>}
+      {!loadingCatalog && !orderReady && <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><CircleAlert size={18} className="mt-0.5 shrink-0"/><span><b>Checkout setup required.</b> Live prices and stock are visible. One-time purchases require secured supplier checkout; long-term rentals remain paused until supplier-enforced price protection is confirmed.</span></div>}
       {inventoryError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span className="flex items-center gap-2"><CircleAlert size={18}/>{inventoryError}</span>{inventoryError.includes("sign in") && <a href="/login" className="font-bold underline">Sign in</a>}</div>}
 
       {availability && <div className="mt-5 rounded-2xl border border-[#dfe4dc] bg-white p-5 md:p-6">
