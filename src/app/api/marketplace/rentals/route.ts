@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const countries = await getSmsPoolRentalCatalog();
-    return NextResponse.json({ countries, currency: "NGN", checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
+    return NextResponse.json({ countries, currency: "NGN", orderReady: process.env.SMSPOOL_API_KEY_ROTATED === "true" && !!process.env.SMSPOOL_API_KEY, checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
   } catch (error) {
     console.error("SMSPool rental catalogue error", error);
     return NextResponse.json({ error: "Long-term rental options are temporarily unavailable." }, { status: 502 });
