@@ -152,9 +152,9 @@ export async function cancelSmsPoolNumber(orderId: string) {
   return postPrivate<{ success?: number; message?: string }>("/sms/cancel", { orderid: orderId });
 }
 
-export async function getSmsPoolRentalOrder(input: { id: number; days: number; serviceId: number; maxPriceUsd: number }) {
+export async function getSmsPoolRentalOrder(input: { id: number; days: number; serviceId: number }) {
   return postPrivate<{ success?: number; message?: string; phonenumber?: string; days?: number; rental_code?: string; expiry?: number }>("/purchase/rental", {
-    id: input.id, days: input.days, service_id: input.serviceId, max_price: input.maxPriceUsd.toFixed(2),
+    id: input.id, days: input.days, service_id: input.serviceId,
   });
 }
 
