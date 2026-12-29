@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       const debit = await tx.wallet.updateMany({ where: { id: wallet.id, balance: { gte: reserve.toFixed(2) } }, data: { balance: { decrement: reserve.toFixed(2) } } });
       if (debit.count !== 1) return false;
       await tx.activation.create({ data: { id: activationId, userId: user.id, providerId: provider.id, countryId: localCountry.id, serviceId: localService.id, status: "PENDING", price: reserve.toFixed(2), currency: "NGN" } });
-      await tx.walletTransaction.create({ data: { id: walletTxId, userId: user.id, walletId: wallet.id, type: "PURCHASE", status: "PENDING", amount: reserve.toFixed(2), currency: "NGN", reference, idempotencyKey, description: `Number order · ${service.name} · ${country.name}`, metadata: { activationId, supplier: "SMSPool", poolId, supplierPriceUsd: pool.priceUsd, fxRate: quote.fxRate, markupPercent: quote.markupPercent } } });
+      await tx.walletTransaction.create({ data: { id: walletTxId, userId: user.id, walletId: wallet.id, type: "PURCHASE", status: "PENDING", amount: reserve.toFixed(2), currency: "NGN", reference, idempotencyKey, description: `Number order · ${service.name} · ${country.name}`, metadata: { activationId, supplier: "SMSPool", poolId, supplierPriceUsd: pool.priceUsd, fxRate: quote.fxRate, markupNgn: quote.markupNgn } } });
       return true;
     });
     if (!reserved) return error("Your NGN wallet balance is too low for this number.", 402);
@@ -160,13 +160,13 @@ export async function POST(request: Request) {
     }
 
     const supplierCost = Number(supplierOrder.cost || pool.priceUsd);
-    const finalAmount = Math.min(reserve, Math.ceil(supplierCost * quote.fxRate * (1 + quote.markupPercent / 100) * 100) / 100);
+    const finalAmount = Math.min(reserve, Math.ceil((supplierCost * quote.fxRate + quote.markupNgn) * 100) / 100);
     const refundDifference = Math.max(0, Number((reserve - finalAmount).toFixed(2)));
     const expiresAt = supplierOrder.expiration ? new Date(Number(supplierOrder.expiration) * 1000) : new Date(Date.now() + Number(supplierOrder.expires_in || 1200) * 1000);
     const activation = await prisma.$transaction(async (tx) => {
       if (refundDifference > 0) await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: refundDifference.toFixed(2) } } });
       await tx.activation.update({ where: { id: activationId }, data: { providerOrderId: String(supplierOrder.order_id), phoneNumber: String(supplierOrder.phonenumber || supplierOrder.number), status: "ACTIVE", expiresAt, price: finalAmount.toFixed(2) } });
-      await tx.walletTransaction.update({ where: { id: walletTxId }, data: { status: "COMPLETED", amount: finalAmount.toFixed(2), metadata: { activationId, supplier: "SMSPool", supplierOrderId: supplierOrder.order_id, supplierCostUsd: supplierCost, fxRate: quote.fxRate, markupPercent: quote.markupPercent, poolId } } });
+      await tx.walletTransaction.update({ where: { id: walletTxId }, data: { status: "COMPLETED", amount: finalAmount.toFixed(2), metadata: { activationId, supplier: "SMSPool", supplierOrderId: supplierOrder.order_id, supplierCostUsd: supplierCost, fxRate: quote.fxRate, markupNgn: quote.markupNgn, poolId } } });
       return tx.activation.findUnique({ where: { id: activationId }, include: { country: true, service: true } });
     });
     return NextResponse.json({ activation, message: "Number purchased. You can now receive the verification SMS." }, { status: 201 });
