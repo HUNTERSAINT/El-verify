@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requirePlatformAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export default async function AdminOrdersPage() {
-  await requireAdmin();
+  await requirePlatformAdmin();
   const [activations, rentals] = await Promise.all([
     prisma.activation.findMany({ include: { user: { select: { email: true } }, country: true, service: true }, orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.rental.findMany({ include: { user: { select: { email: true } }, country: true, service: true }, orderBy: { createdAt: "desc" }, take: 50 }),

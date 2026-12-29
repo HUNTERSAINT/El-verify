@@ -59,3 +59,9 @@ export async function requireAdmin() {
   if (user.role !== "ADMIN" && user.role !== "SUPPORT") redirect("/dashboard");
   return user;
 }
+
+export async function requirePlatformAdmin() {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") redirect("/dashboard");
+  return user;
+}

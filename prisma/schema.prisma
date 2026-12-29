@@ -257,3 +257,11 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
 }
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+  @@index([resetAt])
+}

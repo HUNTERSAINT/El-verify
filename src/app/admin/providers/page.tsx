@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requirePlatformAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export default async function AdminProvidersPage() {
-  await requireAdmin();
+  await requirePlatformAdmin();
   const providers = await prisma.provider.findMany({ include: { _count: { select: { countries: true, services: true, activations: true, rentals: true } } }, orderBy: { name: "asc" } });
   return <main className="min-h-screen bg-[#f4f3ee]"><header className="border-b border-[#dedfd8] bg-white px-5 py-4"><div className="mx-auto flex max-w-6xl justify-between"><Link href="/admin" className="font-bold">← Admin</Link><span className="text-xs font-bold uppercase tracking-widest text-[#315b49]">Providers</span></div></header><div className="mx-auto max-w-6xl px-5 py-10"><h1 className="text-3xl font-semibold">Supplier connections</h1><p className="mt-2 text-sm text-slate-500">Supplier accounts are not enabled by configuration alone. Each adapter must pass live inventory, reservation, release and webhook tests.</p><div className="mt-7 grid gap-3 md:grid-cols-2">{providers.map(p=><article key={p.id} className="rounded-2xl border border-[#e0e2dc] bg-white p-5"><div className="flex justify-between"><h2 className="font-semibold">{p.name}</h2><span className="text-xs font-bold">{p.isEnabled ? "Enabled" : "Disabled"}</span></div><p className="mt-1 text-xs text-slate-400">{p.code}</p><div className="mt-5 grid grid-cols-2 gap-3 text-xs text-slate-500"><span>{p._count.countries} countries</span><span>{p._count.services} services</span><span>{p._count.activations} activations</span><span>{p._count.rentals} rentals</span></div></article>)}</div>{!providers.length && <div className="mt-7 rounded-2xl border border-[#e0e2dc] bg-white p-8 text-sm text-slate-400">No supplier connections have been configured.</div>}</div></main>;
 }
