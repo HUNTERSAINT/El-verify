@@ -10,11 +10,11 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to view your rental messages." }, { status: 401 });
-  const limit = await rateLimit(`rental-messages:${user.id}`, 20, 60_000);
-  if (!limit.allowed) return NextResponse.json({ error: "Please wait before refreshing messages." }, { status: 429 });
   const { id } = await context.params;
   const rental = await prisma.rental.findFirst({ where: { id, userId: user.id }, include: { country: true, service: true } });
   if (!rental) return NextResponse.json({ error: "Rental not found." }, { status: 404 });
+  const limit = await rateLimit(`rental-messages:${user.id}:${id}`, 10, 60_000);
+  if (!limit.allowed) return NextResponse.json({ error: "Please wait before refreshing this rental." }, { status: 429 });
   if (!rental.providerOrderId) return NextResponse.json({ rental, messages: [] });
 
   try {
