@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import LiveMarketplace from "@/components/live-marketplace";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clock3, Globe2, LockKeyhole, Menu, MessageSquare, Search, ShieldCheck, WalletCards } from "lucide-react";
@@ -12,14 +13,29 @@ function Brand() {
   return <Link href="/" className="brand" aria-label="El-verify home"><span className="brand-symbol">e<span>.</span></span><span className="brand-word">el-verify<small>BY MAZI SAINT CONCEPTS</small></span></Link>;
 }
 
+type SessionUser = { id: string; email: string; displayName: string | null; role: string } | null;
+
 export default function Home() {
+  const [session, setSession] = useState<SessionUser>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" })
+      .then(response => response.ok ? response.json() : { user: null })
+      .then(data => { if (active) setSession(data.user ?? null); })
+      .catch(() => { if (active) setSession(null); })
+      .finally(() => { if (active) setSessionChecked(true); });
+    return () => { active = false; };
+  }, []);
+
   return (
     <main className="site-shell">
       <div className="utility-bar"><span><i className="live-dot" /> A GLOBAL NUMBER MARKETPLACE</span><span>BUILT FOR CLEAR, RESPONSIBLE ACCESS <b>↗</b></span></div>
       <header className="header">
         <div className="header-inner"><Brand />
           <nav className="nav"><a href="#marketplace">Find a number</a><a href="#how-it-works">How it works</a><a href="#coverage">Coverage</a><a href="#trust">Trust & safety</a></nav>
-          <div className="header-right"><Link href="/login" className="sign-in">Sign in</Link><Link href="/register" className="create-account">Create account <ArrowUpRight size={15}/></Link></div>
+          <div className="header-right">{!sessionChecked ? <span className="sign-in" aria-live="polite">Checking account…</span> : session ? <><Link href="/dashboard" className="sign-in">My dashboard</Link><Link href="/dashboard/numbers" className="create-account">My numbers <ArrowUpRight size={15}/></Link></> : <><Link href="/login" className="sign-in">Sign in</Link><Link href="/register" className="create-account">Create account <ArrowUpRight size={15}/></Link></>}</div>
         </div>
       </header>
 
@@ -58,7 +74,7 @@ export default function Home() {
 
       <section className="trust" id="trust"><div className="trust-icon"><ShieldCheck size={25}/></div><div className="trust-copy"><div className="section-tag">OUR OPERATING PRINCIPLES <span>— 05</span></div><h2>Access, with<br/><em>accountability.</em></h2><p>El-verify is being built around authorized suppliers, transparent charges and responsible use. We won't claim availability we can't verify, or position the service as a way to bypass identity checks, platform safeguards or local law.</p></div><div className="trust-list"><div><Check size={16}/><span><b>Authorized supply</b><small>Provider and coverage checks</small></span></div><div><Check size={16}/><span><b>Transparent records</b><small>Wallet and order history</small></span></div><div><Check size={16}/><span><b>Responsible use</b><small>Abuse controls and compliance</small></span></div></div></section>
 
-      <section className="closing"><div><div className="section-tag">EL-VERIFY / GLOBAL NUMBER MARKETPLACE</div><h2>One place to manage<br/><em>every connection.</em></h2></div><Link href="/register" className="closing-link">Create your account <ArrowUpRight size={17}/></Link><span className="closing-code">ELV—GLOBAL / 2026</span></section>
+      <section className="closing"><div><div className="section-tag">EL-VERIFY / GLOBAL NUMBER MARKETPLACE</div><h2>One place to manage<br/><em>every connection.</em></h2></div><Link href={session ? "/dashboard" : "/register"} className="closing-link">{session ? "Go to your dashboard" : "Create your account"} <ArrowUpRight size={17}/></Link><span className="closing-code">ELV—GLOBAL / 2026</span></section>
       <footer className="footer"><div className="footer-main"><Brand/><p>A clearer way to discover<br/>and manage number services.</p><div className="footer-links"><a href="#marketplace">Marketplace</a><a href="#coverage">Destinations</a><a href="#trust">Trust & safety</a><Link href="/login">Sign in</Link><a href="mailto:support@el-verify.com">Contact</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} EL-VERIFY. ALL RIGHTS RESERVED.</span><span>AN INDEPENDENT PRODUCT BY <b>MAZI SAINT CONCEPTS</b></span></div></footer>
     </main>
   );
