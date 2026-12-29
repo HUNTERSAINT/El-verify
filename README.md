@@ -9,8 +9,8 @@ El-verify is a Next.js marketplace for approved one-time SMS activations and ser
 - Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
 - Customer registration and sign-in using bcrypt, signed HTTP-only session cookies and database-backed rate limits.
 - NGN wallet funding through Paystack, with server-side payment verification and an idempotent credit ledger.
-- Live SMSPool country, service, stock, price and rental catalogues.
-- One-time activation and service-specific rental purchase flows with NGN price conversion and a supplier price cap.
+- Live SMSPool country, service, stock, price and rental catalogues. Rental purchases remain disabled until SMSPool confirms an enforceable price ceiling for the rental purchase endpoint.
+- One-time activation flow and service-specific rental price discovery with NGN price conversion.
 - Customer number dashboard with incoming SMS polling.
 - Admin controls for customer suspension, NGN wallet adjustments, support replies and ticket closure.
 - Admin activation refunds require supplier cancellation/refund confirmation and are recorded in the wallet ledger.
