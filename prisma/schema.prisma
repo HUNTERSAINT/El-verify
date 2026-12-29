@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SUPPORT
+  ADMIN
+}
+
+enum WalletTransactionType {
+  DEPOSIT
+  PURCHASE
+  REFUND
+  ADJUSTMENT
+}
+
+enum WalletTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String?
+  role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  wallets      Wallet[]
+  transactions WalletTransaction[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String
+  currency  String
+  balance   Decimal  @default(0) @db.Decimal(20, 8)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  entries   WalletTransaction[]
+
+  @@unique([userId, currency])
+  @@index([userId])
+}
+
+model WalletTransaction {
+  id             String                   @id @default(cuid())
+  userId         String
+  walletId       String
+  type           WalletTransactionType
+  status         WalletTransactionStatus  @default(PENDING)
+  amount         Decimal                  @db.Decimal(20, 8)
+  currency       String
+  reference      String                   @unique
+  idempotencyKey String                   @unique
+  description    String?
+  createdAt      DateTime                 @default(now())
+  user           User                     @relation(fields: [userId], references: [id])
+  wallet         Wallet                   @relation(fields: [walletId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([walletId, createdAt])
+}
+
+model Provider {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  isEnabled   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  countries   Country[]
+}
+
+model Country {
+  id         String   @id @default(cuid())
+  name       String
+  iso2       String   @unique
+  dialCode   String?
+  isEnabled  Boolean  @default(false)
+  providerId String?
+  provider   Provider? @relation(fields: [providerId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+}
