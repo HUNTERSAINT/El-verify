@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, sameOriginGuard } from "@/lib/security";
-import { getSmsPoolAvailability, getSmsPoolCatalog, isAllowedSmsPoolCountry, isAllowedSmsPoolService, purchaseSmsPoolNumber, quoteNgn } from "@/lib/smspool";
+import { getSmsPoolAvailability, getSmsPoolCatalog, isAllowedSmsPoolCountry, isAllowedSmsPoolService, purchaseSmsPoolNumber, quoteNgn, getSmsPoolActiveOrders } from "@/lib/smspool";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +19,37 @@ async function refundFailedReservation(input: { activationId: string; walletId: 
     await tx.wallet.update({ where: { id: input.walletId }, data: { balance: { increment: input.amount.toFixed(2) } } });
     await tx.walletTransaction.update({ where: { id: input.transactionId }, data: { status: "FAILED", metadata: { reason: input.reason, activationId: input.activationId } } });
     await tx.activation.update({ where: { id: input.activationId }, data: { status: "FAILED" } });
+  });
+}
+
+async function reconcileUnknownSupplierOrder(input: { activationId: string; walletTxId: string; countryCode: string; serviceName: string; createdAt: Date }) {
+  const activeOrders = await getSmsPoolActiveOrders();
+  const candidates = (Array.isArray(activeOrders) ? activeOrders : []).filter((order) => {
+    const time = order.timestamp ? new Date(order.timestamp.replace(" ", "T") + (order.timestamp.includes("Z") ? "" : "Z")).getTime() : 0;
+    const age = Math.abs(input.createdAt.getTime() - time);
+    return !!(order.order_code || order.order_id) &&
+      String(order.short_name || "").toUpperCase() === input.countryCode.toUpperCase() &&
+      String(order.service || "").toLowerCase() === input.serviceName.toLowerCase() &&
+      age <= 5 * 60 * 1000;
+  });
+  if (candidates.length !== 1) return null;
+  const order = candidates[0];
+  const orderId = String(order.order_code || order.order_id);
+  const expiry = Number(order.expiry || 0);
+  const phone = order.phonenumber;
+  if (!phone) return null;
+  return prisma.$transaction(async (tx) => {
+    const current = await tx.activation.findUnique({ where: { id: input.activationId } });
+    if (!current || current.providerOrderId) return current;
+    await tx.activation.update({ where: { id: input.activationId }, data: {
+      providerOrderId: orderId, phoneNumber: String(phone), status: order.status === "completed" ? "COMPLETED" : "ACTIVE",
+      expiresAt: expiry > 0 ? new Date(expiry * 1000) : new Date(Date.now() + Number(order.time_left || 1200) * 1000),
+    } });
+    await tx.walletTransaction.update({ where: { id: input.walletTxId }, data: { status: "COMPLETED", metadata: {
+      activationId: input.activationId, supplier: "SMSPool", supplierOrderId: orderId,
+      supplierCostUsd: Number(order.cost || 0), recoveredAfterUncertainResponse: true,
+    } } });
+    return tx.activation.findUnique({ where: { id: input.activationId }, include: { country: true, service: true } });
   });
 }
 
@@ -42,8 +73,17 @@ export async function POST(request: Request) {
   const idempotencyKey = `activation:${user.id}:${idem}`;
   const existing = await prisma.walletTransaction.findUnique({ where: { idempotencyKey } });
   if (existing && typeof existing.metadata === "object" && existing.metadata && "activationId" in existing.metadata) {
-    const activation = await prisma.activation.findFirst({ where: { id: String((existing.metadata as any).activationId), userId: user.id }, include: { country: true, service: true } });
-    if (activation) return NextResponse.json({ activation, repeated: true });
+    let activation = await prisma.activation.findFirst({ where: { id: String((existing.metadata as any).activationId), userId: user.id }, include: { country: true, service: true } });
+    if (activation && activation.status === "PENDING" && !activation.providerOrderId) {
+      try {
+        const recovered = await reconcileUnknownSupplierOrder({
+          activationId: activation.id, walletTxId: existing.id, countryCode: activation.country.iso2,
+          serviceName: activation.service.name, createdAt: activation.createdAt,
+        });
+        if (recovered) activation = recovered as typeof activation;
+      } catch (cause) { console.error("Could not reconcile uncertain SMSPool order", cause); }
+    }
+    if (activation) return NextResponse.json({ activation, repeated: true, pending: activation.status === "PENDING" });
   }
 
   if (!process.env.SMSPOOL_API_KEY || process.env.SMSPOOL_API_KEY_ROTATED !== "true") return error("Supplier ordering is locked until the SMSPool API key has been rotated and SMSPOOL_API_KEY_ROTATED is set to true in Railway.", 503);
@@ -96,6 +136,12 @@ export async function POST(request: Request) {
       supplierOrder = await purchaseSmsPoolNumber({ country: countryId, service: serviceId, pool: poolId, maxPrice: pool.priceUsd });
     } catch (cause) {
       console.error("SMSPool order response uncertain", cause);
+      try {
+        const recovered = await reconcileUnknownSupplierOrder({
+          activationId, walletTxId, countryCode: country.short_name, serviceName: service.name, createdAt: new Date(),
+        });
+        if (recovered?.providerOrderId) return NextResponse.json({ activation: recovered, recovered: true, message: "Your supplier order was recovered. Your number is ready." }, { status: 201 });
+      } catch (recoveryError) { console.error("SMSPool active-order reconciliation failed", recoveryError); }
       return NextResponse.json({ pending: true, activationId, message: "The supplier is taking longer than expected. Your funds are safely reserved while we confirm the order. Do not submit another purchase." }, { status: 202 });
     }
 
