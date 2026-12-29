@@ -8,7 +8,14 @@ export function sameOriginGuard(request: Request) {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (origin) {
     try {
-      if (new URL(origin).origin !== new URL(request.url).origin) {
+      // Behind Railway's reverse proxy, request.url can contain the internal
+      // service host. Compare against the externally forwarded host instead.
+      const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+      const host = forwardedHost || request.headers.get("host") || new URL(request.url).host;
+      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      const protocol = forwardedProto || new URL(request.url).protocol.replace(":", "");
+      const expectedOrigin = new URL(`${protocol}://${host}`).origin;
+      if (new URL(origin).origin !== expectedOrigin) {
         return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
       }
     } catch {
