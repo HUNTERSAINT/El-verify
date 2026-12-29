@@ -120,11 +120,18 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
   ]);
   const country = (countryResult.data || []).find((item) => item.ID === id);
   if (!country || /russia|belarus|north korea|iran|syria|cuba/i.test(country.name)) throw new Error("This rental destination is not available.");
-  const terms = await Promise.all(Object.entries(pricing.pricing || {}).map(async ([days, price]) => {
-    const quote = await quoteNgn(Number(price));
+  // Some SMSPool responses expose the duration prices on retrieve_all rather
+  // than retrieve_pricing. Use either public source so a stock lookup failure
+  // cannot hide valid rental prices from the marketplace.
+  const rawPrices = pricing.pricing && Object.keys(pricing.pricing).length
+    ? pricing.pricing
+    : country.pricing || {};
+  const terms = await Promise.all(Object.entries(rawPrices).map(async ([days, price]) => {
+    const numericPrice = Number(price);
+    const quote = await quoteNgn(numericPrice);
     return {
       days: Number(days),
-      priceUsd: Number(price),
+      priceUsd: numericPrice,
       amountNgn: quote.supplierCostNgn,
       supplierCostNgn: quote.supplierCostNgn,
       fxRate: quote.fxRate,
@@ -132,9 +139,17 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
       markupNgn: 0,
     };
   }));
+  // Stock is a separate authenticated endpoint. Keep valid public prices visible
+  // if that endpoint is temporarily unavailable; -1 means stock is unverified.
   const stock = await Promise.all(terms.map(async (term) => {
-    const result = await postPrivate<{ success?: number; count?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
-    return { ...term, stock: Math.max(0, Number(result.count || 0)) };
+    try {
+      const result = await postPrivate<{ success?: number; count?: number; amount?: number; stock?: number }>("/rental/stock", { id, days: term.days, ...(serviceId ? { service_id: serviceId } : {}) });
+      const count = Number(result.count ?? result.amount ?? result.stock);
+      return { ...term, stock: Number.isFinite(count) ? Math.max(0, count) : -1 };
+    } catch (error) {
+      console.error("SMSPool rental stock check error", { id, days: term.days, error });
+      return { ...term, stock: -1 };
+    }
   }));
   return { country: { id: country.ID, name: country.name }, terms: stock.filter((term) => term.days > 0 && Number.isFinite(term.priceUsd) && term.priceUsd > 0).sort((a, b) => a.days - b.days), currency: "NGN" };
 }
