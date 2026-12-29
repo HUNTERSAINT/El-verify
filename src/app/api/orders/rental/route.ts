@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 function error(message: string, status = 400) { return NextResponse.json({ error: message }, { status }); }
 
-export async function POST(request: Request) {
+export async function POST(request: Request) {\n  if (process.env.SMSPOOL_RENTAL_PRICE_CAP_CONFIRMED !== "true") {\n    return NextResponse.json({ error: "Long-term rental checkout is temporarily paused until the supplier confirms enforceable maximum-price protection." }, { status: 503 });\n  }
   const originError = sameOriginGuard(request);
   if (originError) return originError;
   const user = await getCurrentUser();
