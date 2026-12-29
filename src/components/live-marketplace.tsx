@@ -55,8 +55,8 @@ export default function LiveMarketplace() {
   const filteredServices = useMemo(() => {
     const query = serviceQuery.trim().toLowerCase();
     if (!catalog) return [];
-    if (!query) return catalog.services.slice(0, 60);
-    return catalog.services.filter(item => item.name.toLowerCase().includes(query)).slice(0, 100);
+    if (!query) return catalog.services;
+    return catalog.services.filter(item => item.name.toLowerCase().includes(query));
   }, [catalog, serviceQuery]);
 
   const chosenCountry = mode === "activation"
