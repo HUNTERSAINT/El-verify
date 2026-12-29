@@ -68,7 +68,7 @@ Rental refund eligibility is supplier-controlled. Admins must use the supplier's
 
 ### Database migrations
 
-The existing production database was initially provisioned using Prisma `db push`. Before adopting `prisma migrate deploy`, baseline the live schema and mark that baseline as applied. Do not run a fresh initial migration against the populated production database.
+An initial PostgreSQL migration is checked in at `prisma/migrations/20261229160000_init`. The production database was initially provisioned using Prisma `db push`; before enabling `prisma migrate deploy` on that existing database, verify the live schema matches the baseline and run `npx prisma migrate resolve --applied 20261229160000_init` once. On a new empty database, `npx prisma migrate deploy` applies the initial migration. Do not mark it applied on an empty database or run a second unbaselined initial migration against production.
 
 ## Admin access
 
