@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const result = await prisma.$transaction(async (tx) => {
       const wallet = await tx.wallet.upsert({
         where: { userId_currency: { userId: id, currency } },
-        create: { userId: id, currency, balance: amount > 0 ? amount.toFixed(2) : "0" },
+        create: { userId: id, currency, balance: "0" },
         update: {},
       });
       if (amount < 0) {
