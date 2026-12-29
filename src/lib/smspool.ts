@@ -138,6 +138,12 @@ export async function purchaseSmsPoolNumber(input: { country: number; service: n
   });
 }
 
+export type SmsPoolActiveOrder = { timestamp?: string; cost?: string; order_code?: string; order_id?: string; phonenumber?: string; short_name?: string; service?: string; status?: string; expiry?: number; time_left?: number; code?: string; full_code?: string };
+
+export async function getSmsPoolActiveOrders() {
+  return postPrivate<SmsPoolActiveOrder[]>("/request/active");
+}
+
 export async function checkSmsPoolNumber(orderId: string) {
   return postPrivate<{ status?: number; sms?: string; full_sms?: string; expiration?: number; time_left?: number; message?: string }>("/sms/check", { orderid: orderId });
 }
