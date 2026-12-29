@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
 import { getSmsPoolCatalog, getSmsPoolRentalPricing, isAllowedSmsPoolService } from "@/lib/smspool";
-import { rateLimit } from "@/lib/security";
+import { clientAddress, rateLimit } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Sign in to view live rental prices." }, { status: 401 });
-  const limit = await rateLimit(`rental-pricing-user:${user.id}`, 12, 60_000);
+  // Pricing is read-only supplier data, so visitors can compare rentals before creating an account.
+  // Rate-limit by the trusted client address instead of requiring a signed-in user.
+  const limit = await rateLimit(`rental-pricing-ip:${clientAddress(request)}`, 20, 60_000);
   if (!limit.allowed) return NextResponse.json({ error: "Too many pricing checks. Wait a moment." }, { status: 429 });
   const url = new URL(request.url);
   const id = Number(url.searchParams.get("id"));
