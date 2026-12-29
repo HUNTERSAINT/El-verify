@@ -7,13 +7,51 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {\n  CUSTOMER\n  SUPPORT\n  ADMIN\n}
-enum WalletTransactionType {\n  DEPOSIT\n  PURCHASE\n  REFUND\n  ADJUSTMENT\n  RENTAL\n}
-enum WalletTransactionStatus {\n  PENDING\n  COMPLETED\n  FAILED\n  REVERSED\n}
-enum OrderStatus {\n  PENDING\n  ACTIVE\n  COMPLETED\n  EXPIRED\n  CANCELLED\n  FAILED\n}
-enum PaymentStatus {\n  PENDING\n  PAID\n  FAILED\n  EXPIRED\n  REFUNDED\n}
-enum PaymentProvider {\n  PAYSTACK\n  FLUTTERWAVE\n  STRIPE\n  MANUAL\n}
-enum TicketStatus {\n  OPEN\n  IN_PROGRESS\n  RESOLVED\n  CLOSED\n}
+enum UserRole {
+  CUSTOMER
+  SUPPORT
+  ADMIN
+}
+enum WalletTransactionType {
+  DEPOSIT
+  PURCHASE
+  REFUND
+  ADJUSTMENT
+  RENTAL
+}
+enum WalletTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+enum OrderStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+enum PaymentProvider {
+  PAYSTACK
+  FLUTTERWAVE
+  STRIPE
+  MANUAL
+}
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
 
 model User {
   id           String   @id @default(cuid())
