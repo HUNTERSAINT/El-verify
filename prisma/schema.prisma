@@ -7,25 +7,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  CUSTOMER
-  SUPPORT
-  ADMIN
-}
-
-enum WalletTransactionType {
-  DEPOSIT
-  PURCHASE
-  REFUND
-  ADJUSTMENT
-}
-
-enum WalletTransactionStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  REVERSED
-}
+enum UserRole { CUSTOMER SUPPORT ADMIN }
+enum WalletTransactionType { DEPOSIT PURCHASE REFUND ADJUSTMENT RENTAL }
+enum WalletTransactionStatus { PENDING COMPLETED FAILED REVERSED }
+enum OrderStatus { PENDING ACTIVE COMPLETED EXPIRED CANCELLED FAILED }
+enum PaymentStatus { PENDING PAID FAILED EXPIRED REFUNDED }
+enum PaymentProvider { PAYSTACK FLUTTERWAVE STRIPE MANUAL }
+enum TicketStatus { OPEN IN_PROGRESS RESOLVED CLOSED }
 
 model User {
   id           String   @id @default(cuid())
@@ -34,10 +22,17 @@ model User {
   displayName  String?
   role         UserRole @default(CUSTOMER)
   isActive     Boolean  @default(true)
+  emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   wallets      Wallet[]
   transactions WalletTransaction[]
+  activations  Activation[]
+  rentals      Rental[]
+  payments     PaymentIntent[]
+  tickets      SupportTicket[]
+  auditLogs    AuditLog[] @relation("AuditActor")
+  @@index([createdAt])
 }
 
 model Wallet {
@@ -47,30 +42,30 @@ model Wallet {
   balance   Decimal  @default(0) @db.Decimal(20, 8)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   entries   WalletTransaction[]
-
   @@unique([userId, currency])
   @@index([userId])
 }
 
 model WalletTransaction {
-  id             String                   @id @default(cuid())
+  id             String @id @default(cuid())
   userId         String
   walletId       String
   type           WalletTransactionType
-  status         WalletTransactionStatus  @default(PENDING)
-  amount         Decimal                  @db.Decimal(20, 8)
+  status         WalletTransactionStatus @default(PENDING)
+  amount         Decimal @db.Decimal(20, 8)
   currency       String
-  reference      String                   @unique
-  idempotencyKey String                   @unique
+  reference      String @unique
+  idempotencyKey String @unique
   description    String?
-  createdAt      DateTime                 @default(now())
-  user           User                     @relation(fields: [userId], references: [id])
-  wallet         Wallet                   @relation(fields: [walletId], references: [id])
-
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet         Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
   @@index([userId, createdAt])
   @@index([walletId, createdAt])
+  @@index([status, createdAt])
 }
 
 model Provider {
@@ -78,9 +73,13 @@ model Provider {
   name        String
   code        String   @unique
   isEnabled   Boolean  @default(false)
+  apiBaseUrl  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   countries   Country[]
+  services    Service[]
+  activations Activation[]
+  rentals     Rental[]
 }
 
 model Country {
@@ -90,9 +89,122 @@ model Country {
   dialCode   String?
   isEnabled  Boolean  @default(false)
   providerId String?
-  provider   Provider? @relation(fields: [providerId], references: [id])
+  provider   Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  activations Activation[]
+  rentals     Rental[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  @@index([isEnabled])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  category    String?
+  description String?
+  isEnabled   Boolean  @default(false)
+  providerId  String?
+  provider    Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  activations Activation[]
+  rentals     Rental[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([isEnabled, name])
+}
+
+model Activation {
+  id              String @id @default(cuid())
+  userId          String
+  providerId      String?
+  countryId       String
+  serviceId       String
+  providerOrderId String? @unique
+  phoneNumber     String?
+  status          OrderStatus @default(PENDING)
+  price           Decimal @db.Decimal(20, 8)
+  currency        String
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  country         Country @relation(fields: [countryId], references: [id])
+  service         Service @relation(fields: [serviceId], references: [id])
+  messages        SmsMessage[]
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Rental {
+  id              String @id @default(cuid())
+  userId          String
+  providerId      String?
+  countryId       String
+  serviceId       String
+  providerOrderId String? @unique
+  phoneNumber     String?
+  status          OrderStatus @default(PENDING)
+  price           Decimal @db.Decimal(20, 8)
+  currency        String
+  startsAt        DateTime?
+  endsAt          DateTime?
+  autoRenew       Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  country         Country @relation(fields: [countryId], references: [id])
+  service         Service @relation(fields: [serviceId], references: [id])
+  messages        SmsMessage[]
+  @@index([userId, createdAt])
+  @@index([status, endsAt])
+}
+
+model SmsMessage {
+  id          String @id @default(cuid())
+  activationId String?
+  rentalId     String?
+  providerMessageId String? @unique
+  sender      String?
+  body        String
+  receivedAt  DateTime @default(now())
+  activation  Activation? @relation(fields: [activationId], references: [id], onDelete: Cascade)
+  rental      Rental? @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  @@index([activationId, receivedAt])
+  @@index([rentalId, receivedAt])
+}
+
+model PaymentIntent {
+  id              String @id @default(cuid())
+  userId          String
+  provider        PaymentProvider
+  providerReference String? @unique
+  reference       String @unique
+  amount          Decimal @db.Decimal(20, 8)
+  currency        String
+  status          PaymentStatus @default(PENDING)
+  checkoutUrl     String?
+  metadata        Json?
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportTicket {
+  id        String @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
 
 model AuditLog {
@@ -103,6 +215,7 @@ model AuditLog {
   targetId   String?
   metadata   Json?
   createdAt  DateTime @default(now())
-
+  actor      User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
   @@index([actorId, createdAt])
+  @@index([targetType, targetId])
 }
