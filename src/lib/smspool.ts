@@ -6,7 +6,7 @@ export type SmsPoolPrice = { service: number; service_name: string; country: num
 export type SmsPoolRentalCountry = { ID: number; name: string; tag?: string; region?: string; pricing?: Record<string, number>; pool?: number; single_service?: string | null };
 
 const BLOCKED_COUNTRIES = new Set(["RU", "BY", "KP", "IR", "SY", "CU", "KP"]);
-const BLOCKED_SERVICE = /bank|banking|finance|financial|payment|pay\\s?pal|payoneer|revolut|cash\\s?app|venmo|zelle|western union|moneygram|skrill|neteller|stripe|adyen|klarna|afterpay|affirm|chime|monzo|starling|crypto|coinbase|binance|exchange|wallet|government|\\.gov|tax|passport|national id|social security|identity|\\bkyc\\b|verification provider|telecom|carrier|discord|roblox|whatsapp|google voice/i;
+const BLOCKED_SERVICE = /bank|banking|finance|financial|payment|pay\s?pal|payoneer|revolut|cash\s?app|venmo|zelle|western union|moneygram|skrill|neteller|stripe|adyen|klarna|afterpay|affirm|chime|monzo|starling|crypto|coinbase|binance|exchange|wallet|government|\.gov|tax|passport|national id|social security|identity|\bkyc\b|verification provider|telecom|carrier|discord|roblox|whatsapp|google voice/i;
 
 async function readJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
@@ -39,9 +39,11 @@ export function isAllowedSmsPoolCountry(country: SmsPoolCountry) {
 }
 
 export async function getSmsPoolCatalog() {
+  // Fetch the provider's current catalogue on every request so the website never
+  // advertises stale countries/services that SMSPool has removed.
   const [countries, services] = await Promise.all([
-    readJson<SmsPoolCountry[]>("/country/retrieve_all", { next: { revalidate: 3600 } }),
-    readJson<SmsPoolService[]>("/service/retrieve_all", { next: { revalidate: 3600 } }),
+    readJson<SmsPoolCountry[]>("/country/retrieve_all", { cache: "no-store" }),
+    readJson<SmsPoolService[]>("/service/retrieve_all", { cache: "no-store" }),
   ]);
   return {
     countries: countries.filter(isAllowedSmsPoolCountry).sort((a, b) => a.name.localeCompare(b.name)),
