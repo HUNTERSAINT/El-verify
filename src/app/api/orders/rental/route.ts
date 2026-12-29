@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
     let supplierOrder;
     try {
-      supplierOrder = await getSmsPoolRentalOrder({ id: countryId, days, serviceId });
+      supplierOrder = await getSmsPoolRentalOrder({ id: countryId, days, serviceId, maxPrice: term.priceUsd });
     } catch (cause) {
       console.error("SMSPool rental response uncertain", cause);
       return NextResponse.json({ pending: true, rentalId, message: "The supplier is taking longer than expected. Your funds are reserved while we confirm the rental. Do not submit another order." }, { status: 202 });
