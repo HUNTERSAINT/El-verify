@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const originError = sameOriginGuard(request);
   if (originError) return originError;
   try {
-    const allowed = await rateLimit(\`register:\${clientAddress(request)}\`, 5, 60 * 60 * 1000);
+    const allowed = await rateLimit("register:" + clientAddress(request), 5, 60 * 60 * 1000);
     if (!allowed.allowed) return NextResponse.json({ error: "Too many account registrations from this network. Try again later." }, { status: 429 });
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
