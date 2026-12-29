@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -19,22 +20,23 @@ export function sameOriginGuard(request: Request) {
   return null;
 }
 
-/** PostgreSQL-backed fixed-window limiter, shared by all app instances. */
+/** PostgreSQL-backed fixed-window limiter. Hash keys so raw IP addresses and emails are not stored. */
 export async function rateLimit(key: string, limit: number, windowMs: number) {
+  const bucketKey = createHash("sha256").update(key).digest("hex");
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
   const bucket = await prisma.rateLimitBucket.upsert({
-    where: { key },
-    create: { key, count: 1, resetAt },
+    where: { key: bucketKey },
+    create: { key: bucketKey, count: 1, resetAt },
     update: { count: { increment: 1 } },
   });
   if (bucket.resetAt <= now) {
     const reset = await prisma.rateLimitBucket.updateMany({
-      where: { key, resetAt: { lte: now } },
+      where: { key: bucketKey, resetAt: { lte: now } },
       data: { count: 1, resetAt },
     });
     if (reset.count > 0) return { allowed: true, remaining: limit - 1 };
-    const latest = await prisma.rateLimitBucket.findUnique({ where: { key } });
+    const latest = await prisma.rateLimitBucket.findUnique({ where: { key: bucketKey } });
     return { allowed: (latest?.count ?? limit + 1) <= limit, remaining: Math.max(0, limit - (latest?.count ?? limit + 1)) };
   }
   return { allowed: bucket.count <= limit, remaining: Math.max(0, limit - bucket.count) };
