@@ -12,9 +12,13 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !password) return NextResponse.json({ error: "Enter your email and password." }, { status: 400 });
-    const key = `login:${clientAddress(request)}:${email.slice(0, 180)}`;
-    const allowed = await rateLimit(key, 8, 15 * 60 * 1000);
-    if (!allowed.allowed) return NextResponse.json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, { status: 429 });
+    const ip = clientAddress(request);
+    const accountKey = "login-account:" + ip + ":" + email.slice(0, 180);
+    const [ipLimit, accountLimit] = await Promise.all([
+      rateLimit("login-ip:" + ip, 30, 15 * 60 * 1000),
+      rateLimit(accountKey, 8, 15 * 60 * 1000),
+    ]);
+    if (!ipLimit.allowed || !accountLimit.allowed) return NextResponse.json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, { status: 429 });
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.isActive || !(await compare(password, user.passwordHash))) {
       return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
