@@ -158,6 +158,10 @@ export async function getSmsPoolRentalOrder(input: { id: number; days: number; s
   });
 }
 
+export async function refundSmsPoolRental(rentalCode: string) {
+  return postPrivate<{ success?: number; message?: string; refunded?: string | number }>("/rental/refund", { rental_code: rentalCode });
+}
+
 export async function getSmsPoolRentalMessages(rentalCode: string) {
   return postPrivate<{ success?: number; messages?: { ID: number; message: string; sender?: string; timestamp?: string }[] }>("/rental/retrieve_messages", { rental_code: rentalCode });
 }
