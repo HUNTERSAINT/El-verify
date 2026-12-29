@@ -38,7 +38,7 @@ export default function LiveMarketplace() {
     let active = true;
     Promise.all([
       fetch("/api/marketplace/catalog").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load services."); return data as Catalog; }),
-      fetch("/api/marketplace/rentals").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load rental destinations."); return data as { countries: RentalCountry[] }; }),
+      fetch("/api/marketplace/rentals").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load rental destinations."); return data as { countries: RentalCountry[]; orderReady?: boolean }; }),
     ]).then(([numberCatalog, rentals]) => {
       if (!active) return;
       setCatalog(numberCatalog);
