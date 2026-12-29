@@ -1,28 +1,36 @@
 # El-verify
 
-**Global Number Marketplace** by Mazi Saint Concepts.
+**Global Number Marketplace** — El-verify by Mazi Saint Concepts.
 
-El-verify is a Next.js marketplace for authorized one-time SMS activations and longer-term number rentals. The product is designed for separate NGN, USD, GBP and EUR wallet balances.
+El-verify is a Next.js marketplace for approved one-time SMS activations and service-specific long-term number rentals, powered by SMSPool.
 
-## Implemented foundation
+## Current implementation
 
-- Next.js App Router, TypeScript and Tailwind CSS.
-- Prisma/PostgreSQL data model for users, wallets, ledger entries, providers, countries, services, activations, rentals, SMS messages, payment intents, support tickets and audit logs.
-- Customer registration and sign-in using bcrypt password hashing and signed HTTP-only session cookies.
-- Customer dashboard with wallet balances, order summaries and wallet ledger history.
-- Protected admin overview and operational counts.
-- Authenticated wallet and support APIs.
-- Purchase and deposit endpoints deliberately return a disabled response until integrations are verified.
-- Provider adapter contract and live-inventory status endpoint.
+- Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
+- Customer registration and sign-in using bcrypt, signed HTTP-only session cookies and database-backed rate limits.
+- NGN wallet funding through Paystack, with server-side payment verification and an idempotent credit ledger.
+- Live SMSPool country, service, stock, price and rental catalogues.
+- One-time activation and service-specific rental purchase flows with NGN price conversion and a supplier price cap.
+- Customer number dashboard with incoming SMS polling.
+- Admin controls for customer suspension, NGN wallet adjustments, support replies and ticket closure.
+- Admin activation refunds require supplier cancellation/refund confirmation and are recorded in the wallet ledger.
+- Scheduled activation expiry reconciliation endpoint at `/api/cron/activation-reconcile`.
+- Baseline unit tests via `npm test`.
 
-## Required environment
+## Environment variables
 
-Set these on Railway for the web service:
+Set these on the Railway web service:
 
-- `DATABASE_URL` — reference the Railway Postgres service.
-- `SESSION_SECRET` — unique random secret, at least 32 characters.
+- `DATABASE_URL` — Railway PostgreSQL connection.
+- `SESSION_SECRET` — random secret of at least 32 characters.
+- `PAYSTACK_SECRET_KEY` and `PAYSTACK_WEBHOOK_SECRET` — Paystack credentials.
+- `SMSPOOL_API_KEY` — private server-side supplier key.
+- `SMSPOOL_API_KEY_ROTATED=true` — checkout guard; only set after the previous exposed key has been revoked and replaced.
+- `CRON_SECRET` — bearer secret for the scheduled reconciliation endpoint.
+- `APP_URL` — public application URL, used for redirects.
+- Optional: `USD_TO_NGN_RATE`, `NUMBER_MARKUP_PERCENT`.
 
-Never put provider or payment secrets in browser-visible `NEXT_PUBLIC_*` variables.
+Never put supplier or payment secrets in `NEXT_PUBLIC_*` variables or source control.
 
 ## Local development
 
@@ -33,37 +41,48 @@ npx prisma db push
 npm run dev
 ```
 
-For production, review schema changes and use checked-in Prisma migrations before a mature public launch. The first deployment can use `prisma db push` to create the initial schema on the empty Railway database.
+## Checks
+
+```bash
+npm test
+npm run typecheck
+npm run build
+npm audit
+```
+
+## Important operations
+
+### Activation reconciliation
+
+The route `GET /api/cron/activation-reconcile` refunds expired one-time orders only after SMSPool confirms they are refunded or successfully cancelled. It requires:
+
+```
+Authorization: Bearer $CRON_SECRET
+```
+
+Schedule this endpoint every 5 minutes using a trusted scheduler. Pending orders with no supplier reference are intentionally not refunded automatically: a supplier timeout can mean the supplier accepted the order but the response was lost. Reconcile those against SMSPool's active orders/history before using the admin's manual no-order confirmation.
+
+### Rental refunds
+
+Rental refund eligibility is supplier-controlled. Admins must use the supplier's rental refund process before crediting a customer; never refund an active supplier rental solely from the El-verify dashboard.
+
+### Database migrations
+
+The existing production database was initially provisioned using Prisma `db push`. Before adopting `prisma migrate deploy`, baseline the live schema and mark that baseline as applied. Do not run a fresh initial migration against the populated production database.
 
 ## Admin access
 
-1. Create your own account through the registration page.
-2. From a trusted server shell with `DATABASE_URL` configured, run:
+Create your own account, then promote it from a trusted shell:
 
 ```bash
 npm run admin:promote -- your-account@example.com
 ```
 
-3. Sign out and sign in again. The account will open `/admin`.
-
 Do not expose the promotion command through a public API.
 
-## Integrations still required before launch
+## Supplier compliance
 
-### Number suppliers
-
-Implement and test a supplier adapter in `src/lib/marketplace.ts` for an authorized provider. It must support inventory search, reservation, cancellation/release, status polling and inbound SMS delivery. Validate supplier terms, number ownership/coverage, permitted services, country restrictions and webhook signatures. Do not enable a provider merely by adding credentials.
-
-### Payments and wallets
-
-Implement Paystack/Flutterwave (or another supported gateway) with signed webhook verification, provider-reference uniqueness, idempotency, currency-specific wallet ledgers, refunds and reconciliation. NGN, USD, GBP and EUR balances must remain separate unless a transparent conversion is explicitly performed. Never credit a wallet from a browser redirect alone.
-
-### Launch controls
-
-- Keep sales disabled until provider and payment integrations pass end-to-end tests.
-- Add email verification, password reset, rate limits, CSRF/origin controls for state-changing endpoints, abuse monitoring, retention/deletion workflows and operational alerts before public launch.
-- Review applicable Nigerian and destination-country telecom, consumer-protection, privacy and payment rules.
-- Publish only supplier-confirmed country/service availability and current prices.
+Only offer services allowed by the supplier's current terms. Financial services, government and identity/KYC services, telecom providers, and other restricted categories must remain blocked. General catch-all SMS rentals are disabled to prevent receiving codes for services that were not selected.
 
 ## Brand
 
