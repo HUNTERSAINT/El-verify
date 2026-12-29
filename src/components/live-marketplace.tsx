@@ -32,7 +32,8 @@ export default function LiveMarketplace() {
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [checking, setChecking] = useState(false);
   const [ordering, setOrdering] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);\n  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
     let active = true;
@@ -69,8 +70,8 @@ export default function LiveMarketplace() {
   }
 
   async function checkAvailability() {
-    if (!countryId || (mode === "activation" && !serviceId)) {
-      setInventoryError(mode === "activation" ? "Choose a country and service first." : "Choose a rental destination first.");
+    if (!countryId || !serviceId) {
+      setInventoryError("Choose a country and an approved service first.");
       return;
     }
     setChecking(true); setInventoryError(""); setAvailability(null); setRentalPricing(null);
@@ -131,7 +132,7 @@ export default function LiveMarketplace() {
       <div className="search-panel">
         <div className="field-block">
           <label htmlFor="live-country">COUNTRY / DESTINATION</label>
-          <div className="select-shell"><Globe2 size={17}/><select id="live-country" value={countryId} onChange={event => { setCountryId(event.target.value); setAvailability(null); setRentalPricing(null); setIdempotencyKey(crypto.randomUUID()); setIdempotencyKey(crypto.randomUUID()); }} disabled={!catalog}><option value="">{loadingCatalog ? "Loading countries…" : "Choose a country"}</option>{mode === "activation" ? catalog?.countries.map(item => <option key={item.ID} value={item.ID}>{item.name} ({item.short_name})</option>) : rentalCountries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+          <div className="select-shell"><Globe2 size={17}/><select id="live-country" value={countryId} onChange={event => { setCountryId(event.target.value); setAvailability(null); setRentalPricing(null); setIdempotencyKey(crypto.randomUUID()); }} disabled={!catalog}><option value="">{loadingCatalog ? "Loading countries…" : "Choose a country"}</option>{mode === "activation" ? catalog?.countries.map(item => <option key={item.ID} value={item.ID}>{item.name} ({item.short_name})</option>) : rentalCountries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
           {mode === "rental" && <span className="mt-1 block text-[11px] text-slate-400">{rentalCountries.length} destinations currently offer rental products.</span>}
         </div>
         <div className="field-block">
