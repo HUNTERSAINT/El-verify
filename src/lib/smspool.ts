@@ -76,6 +76,11 @@ export async function quoteNgn(priceUsd: number) {
   return { amountNgn: amount, supplierCostNgn, fxRate: fx.rate, fxSource: fx.source, markupNgn };
 }
 
+/** Rentals sell at the supplier price plus 50%, rounded up to the kobo. */
+export function rentalPriceNgn(supplierCostNgn: number) {
+  return Math.ceil(Math.round(supplierCostNgn * 150 * 1000) / 1000) / 100;
+}
+
 export async function getSmsPoolAvailability(countryId: number, serviceId: number) {
   const catalog = await getSmsPoolCatalog();
   const country = catalog.countries.find((item) => item.ID === countryId);
@@ -132,11 +137,11 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
     return {
       days: Number(days),
       priceUsd: numericPrice,
-      amountNgn: quote.supplierCostNgn + 5000,
+      amountNgn: rentalPriceNgn(quote.supplierCostNgn),
       supplierCostNgn: quote.supplierCostNgn,
       fxRate: quote.fxRate,
       fxSource: quote.fxSource,
-      markupNgn: 5000,
+      markupNgn: Math.round((rentalPriceNgn(quote.supplierCostNgn) - quote.supplierCostNgn) * 100) / 100,
     };
   }));
   // Stock is a separate authenticated endpoint. Keep valid public prices visible
