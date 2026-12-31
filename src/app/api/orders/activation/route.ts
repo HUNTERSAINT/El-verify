@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, sameOriginGuard } from "@/lib/security";
-import { getSmsPoolAvailability, getSmsPoolCatalog, isAllowedSmsPoolCountry, isAllowedSmsPoolService, purchaseSmsPoolNumber, quoteNgn, getSmsPoolActiveOrders } from "@/lib/smspool";
+import { getSmsPoolAvailability, getSmsPoolCatalog, isAllowedSmsPoolCountry, isAllowedSmsPoolService, purchaseSmsPoolNumber, quoteNgn, sellPriceNgn, getSmsPoolActiveOrders } from "@/lib/smspool";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -160,7 +160,7 @@ export async function POST(request: Request) {
     }
 
     const supplierCost = Number(supplierOrder.cost || pool.priceUsd);
-    const finalAmount = Math.min(reserve, Math.ceil((supplierCost * quote.fxRate + quote.markupNgn) * 100) / 100);
+    const finalAmount = Math.min(reserve, sellPriceNgn(supplierCost * quote.fxRate));
     const refundDifference = Math.max(0, Number((reserve - finalAmount).toFixed(2)));
     const expiresAt = supplierOrder.expiration ? new Date(Number(supplierOrder.expiration) * 1000) : new Date(Date.now() + Number(supplierOrder.expires_in || 1200) * 1000);
     const activation = await prisma.$transaction(async (tx) => {

@@ -62,23 +62,18 @@ export async function getUsdToNgnRate() {
   return { rate, source: "Open Exchange Rates" };
 }
 
-export function getMarkupNgn() {
-  const markup = Number(process.env.NUMBER_MARKUP_NGN ?? "2000");
-  return Number.isFinite(markup) && markup >= 0 && markup <= 1000000 ? markup : 2000;
+/** Every number sells at the supplier price plus 100%, rounded up to the kobo. */
+export function sellPriceNgn(supplierCostNgn: number) {
+  return Math.ceil(Math.round(supplierCostNgn * 200 * 1000) / 1000) / 100;
 }
 
 export async function quoteNgn(priceUsd: number) {
   if (!Number.isFinite(priceUsd) || priceUsd <= 0) throw new Error("Supplier price is invalid.");
   const fx = await getUsdToNgnRate();
-  const markupNgn = getMarkupNgn();
   const supplierCostNgn = Math.ceil(priceUsd * fx.rate * 100) / 100;
-  const amount = Math.ceil((supplierCostNgn + markupNgn) * 100) / 100;
+  const amount = sellPriceNgn(supplierCostNgn);
+  const markupNgn = Math.round((amount - supplierCostNgn) * 100) / 100;
   return { amountNgn: amount, supplierCostNgn, fxRate: fx.rate, fxSource: fx.source, markupNgn };
-}
-
-/** Rentals sell at the supplier price plus 50%, rounded up to the kobo. */
-export function rentalPriceNgn(supplierCostNgn: number) {
-  return Math.ceil(Math.round(supplierCostNgn * 150 * 1000) / 1000) / 100;
 }
 
 export async function getSmsPoolAvailability(countryId: number, serviceId: number) {
@@ -137,11 +132,11 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
     return {
       days: Number(days),
       priceUsd: numericPrice,
-      amountNgn: rentalPriceNgn(quote.supplierCostNgn),
+      amountNgn: quote.amountNgn,
       supplierCostNgn: quote.supplierCostNgn,
       fxRate: quote.fxRate,
       fxSource: quote.fxSource,
-      markupNgn: Math.round((rentalPriceNgn(quote.supplierCostNgn) - quote.supplierCostNgn) * 100) / 100,
+      markupNgn: quote.markupNgn,
     };
   }));
   // Stock is a separate authenticated endpoint. Keep valid public prices visible
