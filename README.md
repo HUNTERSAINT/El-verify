@@ -28,7 +28,7 @@ Set these on the Railway web service:
 - `SMSPOOL_API_KEY_ROTATED=true` — checkout guard; only set after the previous exposed key has been revoked and replaced.
 - `CRON_SECRET` — bearer secret for the scheduled reconciliation endpoint.
 - `APP_URL` — public application URL, used for redirects.
-- Optional: `USD_TO_NGN_RATE`. Numbers and rentals sell at the supplier price plus 100%.
+- Optional: `USD_TO_NGN_RATE`. One-time numbers sell at the supplier price plus 100%, rentals plus 50%.
 
 Never put supplier or payment secrets in `NEXT_PUBLIC_*` variables or source control.
 

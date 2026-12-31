@@ -62,9 +62,18 @@ export async function getUsdToNgnRate() {
   return { rate, source: "Open Exchange Rates" };
 }
 
-/** Every number sells at the supplier price plus 100%, rounded up to the kobo. */
+function addPercent(supplierCostNgn: number, percent: number) {
+  return Math.ceil(Math.round(supplierCostNgn * (100 + percent) * 1000) / 1000) / 100;
+}
+
+/** One-time numbers sell at the supplier price plus 100%, rounded up to the kobo. */
 export function sellPriceNgn(supplierCostNgn: number) {
-  return Math.ceil(Math.round(supplierCostNgn * 200 * 1000) / 1000) / 100;
+  return addPercent(supplierCostNgn, 100);
+}
+
+/** Rentals sell at the supplier price plus 50%. */
+export function rentalPriceNgn(supplierCostNgn: number) {
+  return addPercent(supplierCostNgn, 50);
 }
 
 export async function quoteNgn(priceUsd: number) {
@@ -132,11 +141,11 @@ export async function getSmsPoolRentalPricing(id: number, serviceId?: number) {
     return {
       days: Number(days),
       priceUsd: numericPrice,
-      amountNgn: quote.amountNgn,
+      amountNgn: rentalPriceNgn(quote.supplierCostNgn),
       supplierCostNgn: quote.supplierCostNgn,
       fxRate: quote.fxRate,
       fxSource: quote.fxSource,
-      markupNgn: quote.markupNgn,
+      markupNgn: Math.round((rentalPriceNgn(quote.supplierCostNgn) - quote.supplierCostNgn) * 100) / 100,
     };
   }));
   // Stock is a separate authenticated endpoint. Keep valid public prices visible
